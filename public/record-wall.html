@@ -1,0 +1,1187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgroHaven App Shelf</title>
+<script>
+  // set the theme before first paint so the dark photo never flashes light
+  (function () { var r = document.documentElement, t = null; try { t = localStorage.getItem('theme'); } catch (e) {}
+    r.dataset.theme = r.classList.contains('dark') || t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    if (/[?&]embed\b/.test(location.search)) r.dataset.embed = ''; })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #17181c;
+    --soft: rgba(23, 24, 28, .46);
+    --paper: #ffffff;
+    --page: #e9e9ec;
+    --line: rgba(23, 24, 28, .16);
+    --hover: rgba(23, 24, 28, .07);
+    --frost: rgba(255, 255, 255, .55);
+    --frost-line: rgba(23, 24, 28, .08);
+    --contact: rgba(56, 66, 52, .36);
+    --card-shadow: rgba(40, 62, 36, .5);
+    color-scheme: light;
+    --leaf: #4f8a3c;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+    --font: Manrope, "Helvetica Neue", Arial, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  }
+  :root[data-theme="dark"] {
+    --ink: #ecebe6;
+    --soft: rgba(236, 235, 230, .5);
+    --paper: #17181c;
+    --page: #1b1b1d;
+    --line: rgba(236, 235, 230, .18);
+    --hover: rgba(236, 235, 230, .09);
+    --frost: rgba(28, 29, 31, .6);
+    --frost-line: rgba(236, 235, 230, .1);
+    --contact: rgba(0, 0, 0, .7);
+    --card-shadow: rgba(0, 0, 0, .75);
+    color-scheme: dark;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background: var(--page); color: var(--ink); transition: background .5s var(--ease), color .5s var(--ease); font-family: var(--font);
+    user-select: none; -webkit-user-select: none; -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  #stage { position: fixed; inset: 0; overflow: hidden; }
+  #canvas { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
+  /* both photos share one frame, so crop, scale and ledge line are identical in either theme */
+  .room { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; display: block; pointer-events: none; }
+  #roomDark { opacity: 0; transition: opacity .6s var(--ease); }
+  :root[data-theme="dark"] #roomDark { opacity: 1; }
+
+  /* ---------- wall interface ---------- */
+  #ui { position: absolute; pointer-events: none; }
+  #ui > * { pointer-events: auto; }
+  .header {
+    position: absolute; left: 28px; right: 28px; top: 22px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .logo { width: 34px; height: 34px; border-radius: 50%; background: var(--leaf); display: grid; place-items: center; }
+  .brand .logo svg { width: 18px; height: 18px; display: block; }
+  .brand .name { font-size: 16px; font-weight: 500; line-height: 1.1; }
+  .brand .tag { font-size: 10px; color: var(--soft); margin-top: 2px; }
+  .status { display: flex; align-items: center; gap: 34px; }
+  .tank { display: flex; align-items: center; gap: 9px; }
+  .tank svg { width: 26px; height: 26px; display: block; }
+  .big { font-size: 15px; font-weight: 500; line-height: 1.15; }
+  .small { font-size: 10px; color: var(--soft); margin-top: 2px; }
+  .clock { text-align: center; }
+  .bell { border-left: 1px solid var(--line); padding-left: 22px; height: 28px; display: flex; align-items: center; position: relative; }
+  .bell svg { width: 17px; height: 17px; display: block; }
+  .bell::after { content: ""; position: absolute; left: 34px; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--leaf); }
+
+  .toggle {
+    position: absolute; top: 26px; left: 50%; transform: translateX(-50%);
+    display: flex; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden;
+  }
+  #ui.narrow .toggle { top: 72px; }
+  .toggle button {
+    font-family: var(--mono); font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
+    background: transparent; border: 0; padding: 5px 11px; cursor: pointer;
+    transition: background .3s var(--ease), color .3s var(--ease);
+  }
+  .toggle button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .theme {
+    width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 50%; background: transparent;
+    display: grid; place-items: center; cursor: pointer; padding: 0;
+  }
+  .theme:hover { background: var(--hover); }
+  .theme svg { width: 13px; height: 13px; display: block; }
+  .theme .i-sun, :root[data-theme="dark"] .theme .i-moon { display: none; }
+  :root[data-embed] .theme { display: none; }
+  :root[data-theme="dark"] .theme .i-sun { display: block; }
+
+  .hint {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    font-family: var(--mono); font-size: 9px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--soft); white-space: nowrap; pointer-events: none !important;
+    transition: opacity .4s var(--ease);
+  }
+  body.out .hint { opacity: 0; }
+
+  /* card row */
+  .row {
+    position: absolute; left: 0; right: 0; top: 158px; height: 250px; overflow: hidden;
+    cursor: grab; touch-action: pan-y;
+    transition: opacity .5s var(--ease), transform .5s var(--ease);
+  }
+  .row.dragging { cursor: grabbing; }
+  body.out .row { opacity: 0; transform: translateY(18px); pointer-events: none; }
+  .track { position: absolute; left: 0; top: 30px; display: flex; transition: transform .7s var(--ease); will-change: transform; }
+  .row.dragging .track { transition: none; }
+  .cover {
+    flex: none; width: 120px; height: 120px; margin: 0 4.5px; border-radius: 4px; overflow: hidden;
+    box-shadow: 0 14px 26px -14px rgba(60, 84, 52, .55); background: #ddd;
+    transition: transform .6s var(--ease), margin .6s var(--ease);
+  }
+  .cover img { width: 100%; height: 100%; display: block; object-fit: cover; pointer-events: none; }
+  .cover.focus { transform: scale(1.3); margin: 0 26.5px; }
+  .caption {
+    position: absolute; left: 0; right: 0; top: 182px; text-align: center;
+    font-size: 10px; line-height: 1.5; pointer-events: none;
+  }
+  .caption b { font-weight: 600; }
+  /* scroll tour (driven by the landing page): focused card left of centre, its app screen docked right */
+  :root.tour .caption { right: 16%; }
+  :root.tour .row {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 300px), transparent calc(100% - 210px));
+    mask-image: linear-gradient(to right, #000 calc(100% - 300px), transparent calc(100% - 210px));
+  }
+  .tour-phone {
+    position: absolute; right: 40px; top: 142px; width: 120px; height: 236px; box-sizing: border-box;
+    padding: 4px; border-radius: 18px; background: #0e0f11; pointer-events: none;
+    box-shadow: 0 26px 34px -20px rgba(0, 0, 0, .55);
+    opacity: 0; transform: translateY(10px); transition: opacity .5s var(--ease), transform .5s var(--ease);
+  }
+  .tour-phone canvas { width: 112px; height: 228px; display: block; border-radius: 14px; }
+  :root.tour .tour-phone { opacity: 1; transform: none; }
+  body.out .tour-phone { opacity: 0; }
+  .tour-label {
+    position: absolute; right: 40px; top: 386px; width: 120px; text-align: center; pointer-events: none;
+    font-family: var(--mono); font-size: 7.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--soft);
+    opacity: 0; transition: opacity .5s var(--ease);
+  }
+  :root.tour .tour-label { opacity: 1; }
+  body.out .tour-label { opacity: 0; }
+  .spine.lit { --ty: -12px; box-shadow: inset 1.2px 0 0 rgba(255,255,255,.38), inset -2px 0 3px rgba(0,0,0,.28), 0 0 0 1.5px var(--leaf); }
+  .caption span { color: var(--soft); }
+
+  /* chapter text and navigator */
+  .info, .player {
+    position: absolute; opacity: 0; transform: translateY(14px); pointer-events: none;
+    transition: opacity .6s var(--ease), transform .6s var(--ease);
+  }
+  .info.show, .player.show { opacity: 1; transform: none; pointer-events: auto; }
+  .info { left: 28px; max-width: 300px; }
+  .info .artist { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 7px; }
+  .info h1 {
+    margin: 0; font-weight: 800; font-size: 44px; line-height: .92; letter-spacing: -.04em; text-transform: uppercase;
+  }
+  .info p { margin: 10px 0 0; font-size: 12px; line-height: 1.45; max-width: 280px; }
+  .info .meta { font-family: var(--mono); font-size: 9px; letter-spacing: .1em; color: var(--soft); margin-top: 8px; text-transform: uppercase; }
+  .player {
+    right: 28px; width: 236px; box-sizing: border-box; padding: 9px;
+    background: var(--frost); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid var(--frost-line); border-radius: 9px;
+    box-shadow: 0 12px 30px -16px rgba(50, 80, 44, .35);
+  }
+  .player .top { display: flex; align-items: center; gap: 9px; }
+  .player .thumb { width: 40px; height: 40px; border-radius: 4px; background: #ddd center / cover; flex: none; }
+  .player .txt { flex: 1; min-width: 0; font-size: 10px; line-height: 1.45; }
+  .player .txt div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player .txt .l1 { font-weight: 600; }
+  .player .txt .l2 { color: var(--soft); }
+  .signal { display: flex; align-items: flex-end; gap: 2px; height: 14px; flex: none; }
+  .signal i { width: 2px; height: 3px; background: var(--ink); border-radius: 1px; transition: height .3s var(--ease), background .3s; }
+  .signal i:nth-child(2) { height: 6px; } .signal i:nth-child(3) { height: 9px; } .signal i:nth-child(4) { height: 12px; }
+  .player:not(.playing) .signal i { background: var(--line); }
+  .player.playing .signal i { background: var(--leaf); animation: sig 1.4s ease-in-out infinite; }
+  .player.playing .signal i:nth-child(2) { animation-delay: .15s; }
+  .player.playing .signal i:nth-child(3) { animation-delay: .3s; }
+  .player.playing .signal i:nth-child(4) { animation-delay: .45s; }
+  @keyframes sig { 50% { opacity: .35; } }
+  .controls { display: flex; justify-content: center; gap: 14px; margin-top: 7px; }
+  .controls button {
+    width: 26px; height: 26px; border: 0; background: transparent; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; padding: 0;
+  }
+  .controls button:hover { background: var(--hover); }
+  .controls svg { width: 13px; height: 13px; display: block; fill: var(--ink); }
+  .controls .pp { background: var(--ink); }
+  .controls .pp:hover { opacity: .85; }
+  .controls .pp svg { fill: var(--paper); width: 11px; height: 11px; }
+  .player.playing .controls .pp { background: var(--leaf); }
+  .pp .i-pause, .player.playing .pp .i-play { display: none; }
+  .player.playing .pp .i-pause { display: block; }
+
+  #ui.narrow .tank, #ui.narrow .bell { display: none; }
+  #ui.narrow .info { max-width: 58%; }
+  #ui.narrow .info h1 { font-size: 27px; }
+  #ui.narrow .info p { font-size: 11px; }
+  #ui.narrow .player { width: auto; padding: 4px; }
+  #ui.narrow .player .top { display: none; }
+  #ui.narrow .controls { margin-top: 0; gap: 6px; }
+
+  /* ---------- deck: chapter card + phone preview ---------- */
+  #deck { position: absolute; width: 260px; height: 260px; transform-origin: 130px 0; z-index: 5; pointer-events: none; }
+  .sleeve {
+    position: absolute; inset: 0; padding: 0; border: 0; border-radius: 3px; cursor: pointer; z-index: 3;
+    background: #ccc center / cover; pointer-events: auto;
+    box-shadow: 0 46px 60px -30px var(--card-shadow), 0 16px 26px -14px rgba(0, 0, 0, .3);
+  }
+  .sleeve[hidden] { display: none; }
+  .phone {
+    position: absolute; left: 70px; top: 12px; width: 120px; height: 236px; box-sizing: border-box;
+    padding: 4px; border: 0; border-radius: 18px; background: #0e0f11; cursor: pointer; z-index: 2;
+    opacity: 0; pointer-events: none;
+    box-shadow: 0 26px 34px -20px rgba(0, 0, 0, .55);
+    transition: transform .8s var(--ease), opacity .2s linear;
+  }
+  .phone.on { opacity: 1; pointer-events: auto; }
+  .phone.slid { transform: translateX(200px); }
+  .phone.instant { transition: none; }
+  .phone canvas { width: 112px; height: 228px; display: block; border-radius: 14px; }
+  .phone .glare {
+    position: absolute; inset: 4px; border-radius: 14px; pointer-events: none;
+    background: linear-gradient(115deg, rgba(255,255,255,.18) 0 18%, transparent 34%);
+  }
+
+  /* ---------- shelf ---------- */
+  #shelf { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  .contact {
+    position: absolute; top: 665px; height: 9px; border-radius: 50%;
+    background: var(--contact); filter: blur(4px);
+  }
+  .spine {
+    position: absolute; width: 17.4px; padding: 0; border: 0; cursor: pointer; pointer-events: auto;
+    display: flex; flex-direction: column; align-items: center; overflow: hidden;
+    border-radius: 1.6px 1.6px 0 0; transform-origin: 50% 100%;
+    transform: translateY(var(--ty, 0px)) rotate(var(--lean));
+    box-shadow: inset 1.2px 0 0 rgba(255, 255, 255, .38), inset -2px 0 3px rgba(0, 0, 0, .28);
+    transition: transform .35s var(--ease), filter .35s var(--ease);
+    outline: none;
+  }
+  .spine[hidden] { display: none; }
+  .spine:hover, .spine:focus-visible { --ty: -12px; }
+  .spine:focus-visible { box-shadow: inset 1.2px 0 0 rgba(255,255,255,.38), inset -2px 0 3px rgba(0,0,0,.28), 0 0 0 1.5px var(--ink); }
+  .spine.pulled { --ty: -34px; filter: brightness(.84); }
+  .spine .t {
+    flex: 1; min-height: 0; width: 100%;
+    writing-mode: vertical-rl; transform: rotate(180deg);
+    white-space: nowrap; overflow: hidden; line-height: 17.4px;
+    padding: 4px 0 5px; box-sizing: border-box;
+  }
+  .spine .t b { font-weight: 800; font-size: 6.6px; letter-spacing: .06em; text-transform: uppercase; }
+  /* grow-guide spine: label band near the top, title, and a crop / water / light icon at the foot */
+  .spine .band { flex: none; width: 100%; height: 9px; margin-top: 7px; background: rgba(255, 255, 255, .26); border-top: .8px solid rgba(255, 255, 255, .35); border-bottom: .8px solid rgba(0, 0, 0, .12); }
+  .spine .ico { flex: none; width: 9px; height: 9px; margin-bottom: 5px; display: block; }
+  .tip {
+    position: absolute; z-index: 9; transform: translate(-50%, -100%); pointer-events: none;
+    background: var(--ink); color: var(--paper); padding: 5px 8px; border-radius: 4px; white-space: nowrap;
+    font-size: 10px; line-height: 1.35; text-align: center; opacity: 0; transition: opacity .2s;
+  }
+  .tip.show { opacity: 1; }
+  .tip b { font-weight: 600; display: block; }
+  .tip span { opacity: .6; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="canvas">
+    <img class="room" id="roomLight" alt="A bright white studio with a blank wall, a long low ledge, a hydroponic growing rack and a tray of seedlings" src="room-light.png">
+    <img class="room" id="roomDark" alt="" aria-hidden="true" src="room-dark.png">
+
+    <div id="ui">
+      <header class="header">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c0-7 4.5-11 12-12 0 7.5-4 12-11 12"/><path d="M4 16l7-7"/></svg>
+          </div>
+          <div><div class="name">AgroHaven</div><div class="tag">Grow green, live clean</div></div>
+        </div>
+        <div class="status">
+          <div class="tank">
+            <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13 3.5c3.8 4.6 6.6 8.3 6.6 11.6a6.6 6.6 0 0 1-13.2 0c0-3.3 2.8-7 6.6-11.6z"/><path d="M8.8 15.6h8.4"/>
+            </svg>
+            <div><div class="big">72%</div><div class="small">Tower A tank · sample</div></div>
+          </div>
+          <div class="clock"><div class="big" id="time">--:--</div><div class="small" id="date"></div></div>
+          <button class="theme" id="themeBtn" aria-label="Switch to dark mode">
+            <svg class="i-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M13.5 9.6A5.7 5.7 0 0 1 6.4 2.5a5.7 5.7 0 1 0 7.1 7.1z"/></svg>
+            <svg class="i-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>
+          </button>
+          <div class="bell" title="Smart alerts">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 8.5a5 5 0 0 1 10 0c0 4.2 1.6 5.6 1.6 5.6H3.4S5 12.7 5 8.5z"/><path d="M8.3 16.8a1.9 1.9 0 0 0 3.4 0"/>
+            </svg>
+          </div>
+        </div>
+      </header>
+
+      <div class="toggle" role="group" aria-label="View">
+        <button id="btnWall" aria-pressed="true" aria-label="Browse all guides">Browse</button>
+        <button id="btnShelf" aria-pressed="false" aria-label="Open the selected guide">Open</button>
+      </div>
+
+      <div class="row" id="row">
+        <div class="track" id="track"></div>
+        <div class="caption" id="caption"></div>
+      </div>
+
+      <div class="tour-phone" aria-hidden="true"><canvas id="tourScreen"></canvas></div>
+      <div class="tour-label" aria-hidden="true">App preview · sample data</div>
+
+      <div class="hint" id="hint">Pick a guide to explore your grow system</div>
+
+      <div class="info" id="info">
+        <div class="artist" id="infoKicker"></div>
+        <h1 id="infoTitle"></h1>
+        <p id="infoCaption"></p>
+        <div class="meta">Sample data · AgroHaven app coming soon</div>
+      </div>
+
+      <div class="player" id="player">
+        <div class="top">
+          <div class="thumb" id="pThumb"></div>
+          <div class="txt"><div class="l1" id="pL1"></div><div class="l2" id="pL2"></div></div>
+          <div class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="controls">
+          <button id="bPrev" aria-label="Previous guide"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+          <button id="bPlay" class="pp" aria-label="Play demo"><svg class="i-play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg><svg class="i-pause" viewBox="0 0 16 16"><path d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/></svg></button>
+          <button id="bNext" aria-label="Next guide"><svg viewBox="0 0 16 16"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="deck">
+      <button class="phone" id="phone" aria-label="Play or stop the app demo"><canvas id="screen"></canvas><div class="glare"></div></button>
+      <button class="sleeve" id="sleeve" aria-label="Put the guide back" hidden></button>
+    </div>
+
+    <div id="shelf"><div class="contact" id="contact"></div></div>
+    <div class="tip" id="tip"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const W = 1600, H = 900, PITCH = 18.3, SPINE_W = 17.4, FOOT = 670;
+  const $ = id => document.getElementById(id);
+  const pad2 = n => String(n).padStart(2, '0');
+
+  // ---------- content ----------
+  // Every app screen is a drawn placeholder (the app is not in the stores yet).
+  // Screen rows: [label, detail, pill, tone]   tones: g green, a amber, b blue, n neutral
+  const CHAPTERS = [
+    { title: 'Set Up', color: '#e9e2d0', motif: 2,
+      caption: 'Place the tower, add water and nutrients, plug it in. The app walks you through each step and ticks it off.',
+      screen: { name: 'Tower C setup', kind: 'steps', done: 3, rows: [['Place the tower', 'Near a normal socket'], ['Fill the tank', 'Water + nutrient pack'], ['Plug in', 'LED cycle starts'], ['Add seedlings', 'Into the grow ports']] },
+      sections: [['Place the Tower', 'Pick an indoor spot near a normal socket. The tower needs no soil.'],
+                 ['Water & Nutrients', 'Fill the tank and add the nutrient pack before the first planting.'],
+                 ['Power On', 'Plug in and the full-spectrum LEDs start their day and night cycle.']] },
+    { title: 'My Garden', color: '#4f8a3c', motif: 5,
+      caption: 'See every plant, its tower and how many days it has grown, with a clear status for each one.',
+      screen: { name: 'My Garden', kind: 'list', tank: 72, rows: [['Basil', 'Tower A · Day 18', 'Healthy', 'g'], ['Lettuce', 'Tower A · Day 24', 'Harvest soon', 'a'], ['Mint', 'Tower B · Day 9', 'Refill water', 'b']] },
+      sections: [['Plant Status', 'Each plant shows Healthy, Harvest soon or a task that needs you.'],
+                 ['Day Count', 'See how many days each crop has been growing.'],
+                 ['Towers', 'Plants are grouped by tower, so you know where each one lives.']] },
+    { title: 'Planting', color: '#a7c957', motif: 3,
+      caption: 'Choose herbs and leafy greens and note which grow port each seedling goes into.',
+      screen: { name: 'Planting', kind: 'list', rows: [['Basil', 'Port 1 · Tower A', 'Planted', 'g'], ['Lettuce', 'Port 2 · Tower A', 'Planted', 'g'], ['Mint', 'Port 1 · Tower B', 'Planted', 'g'], ['New basil', 'Port 3 · Tower A', 'Next', 'b']] },
+      sections: [['Crop Picker', 'Start with easy crops like basil, mint and lettuce.'],
+                 ['Grow Ports', 'Seedlings sit in open grow ports — no soil to buy or replace.']] },
+    { title: 'Water Tank', color: '#7fb7be', motif: 0,
+      caption: 'Check the tank level at a glance and get a reminder to refill before it runs low.',
+      screen: { name: 'Tower A water', kind: 'rows', gauge: [72, 'Tank level'], rows: [['Refill in', 'About 4 days'], ['Loop', 'Recirculating'], ['Tower B', 'Refill now']] },
+      sections: [['Tank Level', 'The tank level is always one tap away.'],
+                 ['Refill Reminders', 'Get told to top up before the tank runs low.'],
+                 ['Closed Loop', 'Unused water flows back to the tank — up to 90% less water than soil.']] },
+    { title: 'Nutrients', color: '#d9a441', motif: 3,
+      caption: 'Get a nudge when it is time for a nutrient check, so your plants keep getting what they need.',
+      screen: { name: 'Nutrients', kind: 'rows', rows: [['Last check', '4 days ago'], ['Next check', 'In 3 days'], ['Nutrient pack', 'Added'], ['Reminders', 'on']] },
+      sections: [['Nutrient Checks', 'See when you last checked and when the next check is due.'],
+                 ['Nutrient Pack', 'Know when the nutrient pack has been added to the tank.'],
+                 ['Check Reminders', 'Turn reminders on and the app keeps track for you.']] },
+    { title: 'Lighting', color: '#f2d312', motif: 1,
+      caption: 'Set day and night timers and adjust the brightness of the full-spectrum LEDs.',
+      screen: { name: 'Lighting', kind: 'rows', gauge: [80, 'Brightness'], rows: [['Lights on', '06:00'], ['Lights off', '22:00'], ['Day/night timer', 'on']] },
+      sections: [['Day/Night Timer', 'A steady day and night cycle, set once and left to run.'],
+                 ['Brightness', 'Turn the low-heat LEDs up or down to suit your room.']] },
+    { title: 'Growth', color: '#3a5a40', motif: 4,
+      caption: 'Follow each crop from seedling to harvest and see how it is coming along over time.',
+      screen: { name: 'Growth', kind: 'rows', chart: true, rows: [['Basil', 'Day 18'], ['Lettuce', 'Day 24'], ['Mint', 'Day 9']] },
+      sections: [['Growth Chart', 'A simple view of how each crop is growing week by week.'],
+                 ['Growth Stages', 'See whether a plant is a seedling, growing or ready.'],
+                 ['Health Check', 'Spot a plant that needs attention before it struggles.']] },
+    { title: 'Smart Alerts', color: '#e08a2e', motif: 0,
+      caption: 'Notifications tell you when to refill water or check nutrients, so nothing gets missed.',
+      screen: { name: 'Alerts', kind: 'list', rows: [['Refill water', 'Tower B · now', '!', 'b'], ['Nutrient check', 'Due in 3 days', 'i', 'a'], ['Lettuce', 'Harvest soon', '✓', 'g']] },
+      sections: [['Refill Alerts', 'A heads-up when the tank needs water.'],
+                 ['Nutrient Alerts', 'A reminder when a nutrient check is due.'],
+                 ['Harvest Alerts', 'Know when a crop is almost ready to pick.']] },
+    { title: 'Remote Schedules', color: '#577590', motif: 1,
+      caption: 'Change light and feed schedules from wherever you are, not just next to the tower.',
+      screen: { name: 'Schedules', kind: 'rows', rows: [['Lights on', '06:00'], ['Lights off', '22:00'], ['Feed', 'Every 2 days'], ['Remote changes', 'on']] },
+      sections: [['Light Schedule', 'Move the light hours from your phone.'],
+                 ['Feed Schedule', 'Adjust how often water and nutrients are fed.']] },
+    { title: 'Harvest', color: '#b6995c', motif: 2,
+      caption: 'See which crops are ready to pick and keep fresh food coming all year round.',
+      screen: { name: 'Harvest', kind: 'list', rows: [['Lettuce', 'Day 24 · Tower A', 'Harvest soon', 'a'], ['Basil', 'Day 18 · Tower A', 'Growing', 'n'], ['Mint', 'Day 9 · Tower B', 'Growing', 'n']] },
+      sections: [['Ready to Pick', 'Crops that are ready are listed first.'],
+                 ['Harvest Soon', 'See what is coming up next.'],
+                 ['Year-Round', 'Indoors, the season never ends — replant and keep going.']] },
+    { title: 'Multi-Tower', color: '#2a9d8f', motif: 4,
+      caption: 'Look after several towers from one app — for bigger homes, schools and community gardens.',
+      screen: { name: 'Towers', kind: 'list', rows: [['Tower A', 'Basil, Lettuce', 'Healthy', 'g'], ['Tower B', 'Mint', 'Refill', 'b'], ['Tower C', 'Setting up', '3/4', 'n']] },
+      sections: [['Add a Tower', 'Grow your garden one tower at a time.'],
+                 ['For Communities', 'Schools and community gardens can follow many towers together.'],
+                 ['Plant Monitoring', 'Keep an eye on every plant across every tower.']] },
+    { title: 'Impact', color: '#264653', motif: 0,
+      caption: 'See the difference indoor growing makes: less water, no pesticides and food grown where it is eaten.',
+      screen: { name: 'Impact', kind: 'rows', gauge: [90, 'Less water'], rows: [['Pesticides', 'None'], ['Food miles', 'Grown at home'], ['Harvests', 'Year-round']] },
+      sections: [['Water Saved', 'Up to 90% less water than growing in soil.'],
+                 ['Food Miles', 'Fresh food grown right where it is eaten.']] },
+  ];
+
+  // What each guide's card shows: one visual, a short status, and one extra detail when selected.
+  // Readings are sample values based on the site's own app mock-up, labelled PREVIEW on every card.
+  const GUIDE = {
+    'Set Up':           { icon: 'crop',  viz: 'steps',     hint: 'Get a new tower growing in four steps.',    status: 'Tower C · 3 of 4 done',    more: 'Next: add seedlings to Tower C' },
+    'My Garden':        { icon: 'crop',  viz: 'plant',     hint: 'See how each plant is doing at a glance.',   status: 'Basil · Leafy growth',     more: 'Tower A · Day 18 · Healthy' },
+    'Planting':         { icon: 'crop',  viz: 'seedling',  hint: 'Know where each seedling goes next.',        status: 'New basil seedling',       more: 'Next: place it in Tower A, port 3' },
+    'Water Tank':       { icon: 'water', viz: 'tank',      hint: 'See when your tank needs a refill.',         status: 'Tower A · 72% full',       more: 'Refill in about 4 days' },
+    'Nutrients':        { icon: 'water', viz: 'nutrients', hint: 'Know when the next nutrient check is due.',  status: 'Check due in 3 days',      more: 'Last check 4 days ago' },
+    'Lighting':         { icon: 'light', viz: 'light',     hint: 'See when your grow lights turn on and off.', status: 'On 06:00 – 22:00',         more: 'Brightness 80%' },
+    'Growth':           { icon: 'crop',  viz: 'growth',    hint: 'Follow each crop from seedling to harvest.', status: 'Lettuce · Day 24',         more: 'Nearly ready to harvest' },
+    'Smart Alerts':     { icon: 'water', viz: 'alert',     hint: 'Get told when water or nutrients need you.', status: 'Refill water · Tower B',   more: 'Nutrient check in 3 days' },
+    'Remote Schedules': { icon: 'light', viz: 'schedule',  hint: 'Change light and feed times from anywhere.', status: 'Lights 06:00 – 22:00',     more: 'Feed every 2 days' },
+    'Harvest':          { icon: 'crop',  viz: 'harvest',   hint: 'See which crops are ready to pick.',         status: 'Lettuce · Harvest soon',   more: 'Basil follows in about 2 weeks' },
+    'Multi-Tower':      { icon: 'crop',  viz: 'towers',    hint: 'Check every tower from one screen.',         status: 'Tower B needs water',      more: 'Tower C is still being set up' },
+    'Impact':           { icon: 'water', viz: 'impact',    hint: 'See the water your garden saves.',           status: 'Up to 90% less water',     more: 'Pesticide-free, grown at home' },
+  };
+
+  // Shelf: each guide followed by its section guides (3, or 2 for every third guide).
+  const SHELF = [], MAIN = [];
+  CHAPTERS.forEach((c, ci) => {
+    const g = GUIDE[c.title];
+    const main = { ...c, ...g, num: ci + 1, kicker: 'Grow guide', hl: -1, parent: null, main: true };
+    MAIN.push(main); SHELF.push(main);
+    c.sections.forEach(([title, caption], k) => {
+      SHELF.push({ ...g, title, caption, hint: caption, more: caption,
+        color: k % 2 ? mixHex(c.color, '#000000', .18) : mixHex(c.color, '#ffffff', .22),
+        screen: c.screen, num: ci + 1, kicker: 'Grow guide · ' + c.title, hl: k, parent: main, main: false });
+    });
+  });
+
+  // ---------- helpers ----------
+  function mixHex(hex, to, t) { const a = rgb(hex), b = rgb(to); return '#' + a.map((v, k) => Math.round(v + (b[k] - v) * t).toString(16).padStart(2, '0')).join(''); }
+  function rgb(hex) { return [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16)); }
+  const hash = (i, s) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const lum = hex => {
+    const [r, g, b] = rgb(hex).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+    return .2126 * r + .7152 * g + .0722 * b;
+  };
+  const textOn = hex => lum(hex) > .4 ? '#17181c' : '#f6f3ec';
+  const RM = matchMedia('(prefers-reduced-motion: reduce)');
+  const dur = ms => RM.matches ? 0 : ms;
+  const rr = (x, X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
+
+  // ---------- drawn card previews (app visual language, no images) ----------
+  const INK = '#17181c', SOFT = 'rgba(23,24,28,.58)', LINE = '#d9dbd3', WATER = '#3f93b8', LAMP = '#f2c230', OKBG = '#e3f0dc', OK = '#3f7a2e';
+  const FONT = (w, px, mono) => w + ' ' + px + 'px ' + (mono ? '"JetBrains Mono", Menlo, monospace' : 'Manrope, Arial, sans-serif');
+  function fit(x, text, maxW, px, w, mono) {
+    while (px > 14) { x.font = FONT(w, px, mono); if (x.measureText(text).width <= maxW) break; px -= 1; }
+    x.font = FONT(w, px, mono);
+  }
+  function wrap(x, text, maxW) {
+    const out = []; let line = '';
+    text.split(' ').forEach(w => { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; });
+    out.push(line); return out;
+  }
+  function pill(x, text, X, Y, bg, fg, px, mono) {
+    x.font = FONT(700, px, mono); const w = x.measureText(text).width + px * 1.3, h = px * 1.8;
+    rr(x, X, Y, w, h, h / 2); x.fillStyle = bg; x.fill();
+    x.fillStyle = fg; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(text, X + px * .65, Y + h / 2 + 1);
+    return w;
+  }
+  function leaf(x, cx, cy, len, wid, ang, fill) {
+    x.save(); x.translate(cx, cy); x.rotate(ang);
+    x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(len / 2, -wid, len, 0); x.quadraticCurveTo(len / 2, wid, 0, 0);
+    x.fillStyle = fill; x.fill(); x.restore();
+  }
+  function port(x, cx, y, w, empty) {
+    rr(x, cx - w / 2, y, w, w * .42, 14); x.fillStyle = '#ffffff'; x.fill();
+    x.lineWidth = 5; x.strokeStyle = empty ? '#9a9c95' : LINE; if (empty) x.setLineDash([14, 10]); x.stroke(); x.setLineDash([]);
+  }
+
+  // Each visual draws inside a box (X, Y, Wv, Hv); `d` = selected card, which adds one extra detail.
+  const VIZ = {
+    steps(x, X, Y, Wv, Hv, acc, d) {
+      const cx = d ? X + 115 : X + Wv / 2, cy = Y + Hv / 2, r = Math.min(Hv / 2 - 16, 110);
+      x.lineCap = 'round'; x.lineWidth = 26;
+      x.strokeStyle = LINE; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
+      x.strokeStyle = acc; x.beginPath(); x.arc(cx, cy, r, -Math.PI / 2, Math.PI); x.stroke(); x.lineCap = 'butt';
+      x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = FONT(800, 66); x.fillText('3/4', cx, cy + 2);
+      if (!d) return;
+      ['Place tower', 'Fill tank', 'Plug in', 'Add seedlings'].forEach((t, i) => {
+        const yy = Y + 40 + i * (Hv - 80) / 3;
+        x.beginPath(); x.arc(X + 270, yy, 15, 0, Math.PI * 2);
+        if (i < 3) { x.fillStyle = acc; x.fill(); } else { x.lineWidth = 5; x.strokeStyle = INK; x.stroke(); }
+        x.font = FONT(i < 3 ? 500 : 800, 28); x.fillStyle = i < 3 ? SOFT : INK; x.textAlign = 'left'; x.fillText(t, X + 300, yy + 1);
+      });
+    },
+    plant(x, X, Y, Wv, Hv, acc, d) {
+      acc = '#4f8a3c';
+      const cx = X + Wv / 2, base = Y + Hv - 70;
+      const dark = mixHex(acc, '#000000', .2), light = mixHex(acc, '#ffffff', .22);
+      x.strokeStyle = dark; x.lineWidth = 12; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(cx, base); x.lineTo(cx, Y + 46); x.stroke(); x.lineCap = 'butt';
+      for (let i = 0; i < 4; i++) {
+        const yy = base - 34 - i * (Hv - 140) / 4, len = 150 - i * 24, wid = 60 - i * 8;
+        leaf(x, cx, yy, len, wid, -Math.PI / 7, i % 2 ? light : acc);
+        leaf(x, cx, yy - 16, len, wid, Math.PI + Math.PI / 7, i % 2 ? acc : dark);
+      }
+      leaf(x, cx, Y + 52, 70, 30, -Math.PI / 2, light);
+      port(x, cx, base, 240);
+      if (d) pill(x, 'Healthy', X + Wv - 150, Y + 6, OKBG, OK, 26);
+    },
+    seedling(x, X, Y, Wv, Hv, acc, d) {
+      acc = '#5f9a3a';
+      const base = Y + Hv - 60, a1 = X + 120, a2 = X + Wv - 120;
+      x.strokeStyle = acc; x.lineWidth = 9; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(a1, base); x.lineTo(a1, base - 120); x.stroke(); x.lineCap = 'butt';
+      leaf(x, a1, base - 118, 80, 34, -Math.PI / 5, acc);
+      leaf(x, a1, base - 118, 80, 34, Math.PI + Math.PI / 5, mixHex(acc, '#000000', .18));
+      port(x, a1, base, 190); port(x, a2, base, 190, true);
+      x.fillStyle = SOFT; x.font = FONT(800, 46); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('3', a2, base - 56);
+      x.strokeStyle = INK; x.lineWidth = 6; x.setLineDash([16, 12]);
+      x.beginPath(); x.moveTo(a1 + 70, base - 120); x.quadraticCurveTo(X + Wv / 2, base - 210, a2 - 62, base - 120); x.stroke(); x.setLineDash([]);
+      x.fillStyle = INK; x.beginPath(); x.moveTo(a2 - 50, base - 106); x.lineTo(a2 - 86, base - 110); x.lineTo(a2 - 64, base - 138); x.fill();
+      if (d) ['Sprout', 'Move to port', 'Grow'].forEach((t, i) => {
+        x.beginPath(); x.arc(X + 110 + i * 150, Y + 12, 11, 0, Math.PI * 2); x.fillStyle = i < 2 ? acc : LINE; x.fill();
+        x.font = FONT(i === 1 ? 800 : 500, 22); x.fillStyle = i === 1 ? INK : SOFT; x.textAlign = 'center'; x.fillText(t, X + 110 + i * 150, Y + 44);
+      });
+    },
+    tank(x, X, Y, Wv, Hv, acc, d) {
+      const w = 220, tx = X + Wv / 2 - w / 2 - (d ? 80 : 0), ty = Y + 18, h = Hv - 30, lvl = .72;
+      x.save(); rr(x, tx, ty, w, h, 34); x.clip();
+      x.fillStyle = '#ffffff'; x.fillRect(tx, ty, w, h);
+      const wy = ty + h * (1 - lvl);
+      x.fillStyle = WATER; x.beginPath(); x.moveTo(tx, wy);
+      for (let i = 1; i <= 8; i++) x.quadraticCurveTo(tx + (i - .5) * w / 8, wy + (i % 2 ? 10 : -10), tx + i * w / 8, wy);
+      x.lineTo(tx + w, ty + h); x.lineTo(tx, ty + h); x.closePath(); x.fill(); x.restore();
+      rr(x, tx, ty, w, h, 34); x.lineWidth = 9; x.strokeStyle = INK; x.stroke();
+      rr(x, tx + w / 2 - 40, ty - 18, 80, 22, 8); x.fillStyle = INK; x.fill();
+      x.fillStyle = '#ffffff'; x.font = FONT(800, 62); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('72%', tx + w / 2, wy + (ty + h - wy) / 2);
+      if (!d) return;
+      const ry = ty + h * .8, lx = tx + w + 34;
+      x.strokeStyle = '#c0492f'; x.lineWidth = 5; x.setLineDash([12, 9]);
+      x.beginPath(); x.moveTo(tx - 14, ry); x.lineTo(tx + w + 22, ry); x.stroke(); x.setLineDash([]);
+      x.fillStyle = '#c0492f'; x.font = FONT(700, 26); x.textAlign = 'left'; x.fillText('Refill line', lx, ry);
+      x.fillStyle = SOFT; x.font = FONT(500, 24); x.fillText('Closed loop,', lx, ty + 30); x.fillText('recirculating', lx, ty + 62);
+    },
+    nutrients(x, X, Y, Wv, Hv, acc, d) {
+      const n = 8, step = Wv / n, cy = Y + Hv / 2 + (d ? 10 : -10);
+      x.strokeStyle = LINE; x.lineWidth = 6; x.beginPath(); x.moveTo(X + step / 2, cy); x.lineTo(X + Wv - step / 2, cy); x.stroke();
+      for (let i = 0; i < n; i++) {
+        const cx = X + step / 2 + i * step;
+        x.beginPath(); x.arc(cx, cy, i === 0 || i === 7 ? 26 : 13, 0, Math.PI * 2);
+        if (i === 0) { x.fillStyle = acc; x.fill(); }
+        else if (i === 7) { x.fillStyle = '#ffffff'; x.fill(); x.lineWidth = 7; x.strokeStyle = acc; x.stroke(); }
+        else { x.fillStyle = i <= 4 ? mixHex(acc, '#ffffff', .45) : LINE; x.fill(); }
+        if (i === 4) { x.lineWidth = 5; x.strokeStyle = INK; x.beginPath(); x.arc(cx, cy, 22, 0, Math.PI * 2); x.stroke(); }
+      }
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      [[0, 'Checked'], [4, 'Today'], [7, 'Due']].forEach(([i, t]) => {
+        x.font = FONT(i === 7 ? 800 : 600, 26); x.fillStyle = i === 7 ? INK : SOFT; x.fillText(t, X + step / 2 + i * step, cy + 62);
+      });
+      if (d) { x.font = FONT(700, 26); const w = x.measureText('Nutrient pack added').width + 34; pill(x, 'Nutrient pack added', X + Wv / 2 - w / 2, Y + 6, OKBG, OK, 26); }
+    },
+    light(x, X, Y, Wv, Hv, acc, d) {
+      const by = Y + (d ? Hv * .34 : Hv / 2) - 36, bh = 72, h2x = h => X + 10 + (Wv - 20) * h / 24;
+      rr(x, X + 10, by, Wv - 20, bh, bh / 2); x.fillStyle = '#cfd1c9'; x.fill();
+      rr(x, h2x(6), by, h2x(22) - h2x(6), bh, 16); x.fillStyle = LAMP; x.fill();
+      x.fillStyle = INK; x.fillRect(h2x(14) - 3, by - 16, 6, bh + 32);
+      x.font = FONT(500, 24, true); x.fillStyle = SOFT; x.textAlign = 'center'; x.textBaseline = 'middle';
+      ['00', '06', '12', '18', '24'].forEach((t, i) => x.fillText(t, h2x(i * 6), by + bh + 36));
+      x.font = FONT(800, 28); x.fillStyle = INK; x.fillText('ON', h2x(10), by + bh / 2 + 1); x.fillText('OFF', h2x(2.9), by + bh / 2 + 1);
+      x.font = FONT(600, 22); x.fillText('now', h2x(14), by - 34);
+      if (!d) return;
+      const yy = Y + Hv - 44;
+      x.font = FONT(600, 26); x.fillStyle = INK; x.textAlign = 'left'; x.fillText('Brightness', X + 10, yy);
+      rr(x, X + 180, yy - 9, Wv - 190, 18, 9); x.fillStyle = '#cfd1c9'; x.fill();
+      rr(x, X + 180, yy - 9, (Wv - 190) * .8, 18, 9); x.fillStyle = LAMP; x.fill();
+    },
+    growth(x, X, Y, Wv, Hv, acc, d) {
+      const n = 8, bw = (Wv - 40) / n, base = Y + Hv - 20, top = d ? Y + 50 : Y + 10;
+      x.strokeStyle = LINE; x.lineWidth = 4; x.beginPath(); x.moveTo(X, base); x.lineTo(X + Wv, base); x.stroke();
+      for (let i = 0; i < n; i++) {
+        const h = 30 + (base - top - 40) * Math.pow((i + 1) / n, 1.3);
+        rr(x, X + 20 + i * bw + 8, base - h, bw - 16, h, 10);
+        x.fillStyle = i === n - 1 ? acc : mixHex(acc, '#ffffff', .55); x.fill();
+      }
+      if (!d) return;
+      x.strokeStyle = '#a86a12'; x.lineWidth = 5; x.setLineDash([12, 9]);
+      x.beginPath(); x.moveTo(X, top + 4); x.lineTo(X + Wv, top + 4); x.stroke(); x.setLineDash([]);
+      x.font = FONT(700, 24); x.fillStyle = '#a86a12'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('Harvest size', X + 4, top - 22);
+    },
+    alert(x, X, Y, Wv, Hv, acc, d) {
+      const card = (yy, h, tone, title, sub, big) => {
+        rr(x, X, yy, Wv, h, 26); x.fillStyle = '#ffffff'; x.fill(); x.lineWidth = 3; x.strokeStyle = LINE; x.stroke();
+        x.beginPath(); x.arc(X + 30 + h * .3, yy + h / 2, h * .3, 0, Math.PI * 2); x.fillStyle = tone; x.fill();
+        x.textAlign = 'left'; x.textBaseline = 'middle';
+        x.font = FONT(800, big ? 40 : 30); x.fillStyle = INK; x.fillText(title, X + 50 + h * .6, yy + h * .38);
+        x.font = FONT(500, big ? 28 : 24); x.fillStyle = SOFT; x.fillText(sub, X + 50 + h * .6, yy + h * .7);
+      };
+      if (d) { card(Y + 10, 140, WATER, 'Refill water', 'Tower B · now', true); card(Y + 170, 104, '#e0a63a', 'Nutrient check', 'Due in 3 days'); }
+      else card(Y + Hv / 2 - 80, 160, WATER, 'Refill water', 'Tower B · now', true);
+    },
+    schedule(x, X, Y, Wv, Hv, acc, d) {
+      const rows = [['Lights on', '06:00'], ['Lights off', '22:00']].concat(d ? [['Feed', 'Every 2 days']] : []);
+      const h = 84, gap = 18, top = Y + (Hv - rows.length * (h + gap) + gap) / 2;
+      rows.forEach(([l, v], i) => {
+        const yy = top + i * (h + gap);
+        rr(x, X, yy, Wv, h, 22); x.fillStyle = '#ffffff'; x.fill(); x.lineWidth = 3; x.strokeStyle = LINE; x.stroke();
+        x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = FONT(700, 30); x.fillStyle = INK; x.fillText(l, X + 28, yy + h / 2);
+        x.font = FONT(500, 28, true); x.textAlign = 'right'; x.fillText(v, X + Wv - 120, yy + h / 2);
+        rr(x, X + Wv - 96, yy + h / 2 - 18, 68, 36, 18); x.fillStyle = acc; x.fill();
+        x.beginPath(); x.arc(X + Wv - 46, yy + h / 2, 13, 0, Math.PI * 2); x.fillStyle = '#ffffff'; x.fill();
+      });
+    },
+    harvest(x, X, Y, Wv, Hv, acc, d) {
+      acc = '#5f9a3a'; // lettuce is always green, whatever the guide colour
+      const cx = d ? X + Wv / 2 - 70 : X + Wv / 2, base = Y + Hv - 60, r = 110;
+      for (let i = 0; i < 9; i++) {
+        const ang = i / 8 * Math.PI - Math.PI, rx = cx + Math.cos(ang) * r * .75, ry = base - 30 + Math.sin(ang) * r * .85;
+        x.beginPath(); x.arc(rx, ry, 58, 0, Math.PI * 2); x.fillStyle = i % 2 ? mixHex(acc, '#ffffff', .18) : acc; x.fill();
+      }
+      x.beginPath(); x.arc(cx, base - 70, 68, 0, Math.PI * 2); x.fillStyle = mixHex(acc, '#ffffff', .38); x.fill();
+      port(x, cx, base, 250);
+      pill(x, 'Harvest soon', cx + 40, Y + 2, '#fbecd2', '#a86a12', 28);
+      if (!d) return;
+      const bx = X + Wv - 60;
+      x.strokeStyle = OK; x.lineWidth = 7; x.beginPath(); x.moveTo(bx, base); x.lineTo(bx, base - 70); x.stroke();
+      leaf(x, bx, base - 64, 50, 22, -Math.PI / 5, '#5f9a3a'); leaf(x, bx, base - 64, 50, 22, Math.PI + Math.PI / 5, '#4f8a3c');
+      port(x, bx, base, 110);
+      x.font = FONT(700, 24); x.fillStyle = SOFT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Basil', bx, base - 136); x.fillText('~2 wks', bx, base - 106);
+    },
+    towers(x, X, Y, Wv, Hv, acc, d) {
+      const list = [['A', '#4f8a3c', false], ['B', WATER, false]].concat(d ? [['C', LINE, true]] : []);
+      const tw = 120, gap = 50, left = X + (Wv - list.length * tw - (list.length - 1) * gap) / 2;
+      list.forEach(([l, tone, add], i) => {
+        const tx = left + i * (tw + gap), ty = Y + 20, th = Hv - 70;
+        rr(x, tx, ty, tw, th, 30); x.fillStyle = '#ffffff'; x.fill();
+        x.lineWidth = 6; x.strokeStyle = add ? '#9a9c95' : INK; if (add) x.setLineDash([14, 10]); x.stroke(); x.setLineDash([]);
+        x.textAlign = 'center'; x.textBaseline = 'middle';
+        if (add) { x.font = FONT(800, 40); x.fillStyle = SOFT; x.fillText('3/4', tx + tw / 2, ty + th / 2); x.font = FONT(800, 32); x.fillText('Tower C', tx + tw / 2, ty + th + 30); return; }
+        for (let k = 0; k < 4; k++) { x.beginPath(); x.arc(tx + tw / 2, ty + 46 + k * (th - 92) / 3, 14, 0, Math.PI * 2); x.fillStyle = mixHex('#4f8a3c', '#ffffff', .3); x.fill(); }
+        x.font = FONT(800, 32); x.fillStyle = INK; x.fillText('Tower ' + l, tx + tw / 2, ty + th + 30);
+        x.beginPath(); x.arc(tx + tw - 8, ty + 8, 18, 0, Math.PI * 2); x.fillStyle = tone; x.fill();
+      });
+    },
+    impact(x, X, Y, Wv, Hv, acc, d) {
+      const cx = X + Wv / 2, top = Y + 6, h = Hv - (d ? 76 : 12), w = h * .78;
+      x.beginPath(); x.moveTo(cx, top);
+      x.bezierCurveTo(cx + w * .2, top + h * .25, cx + w / 2, top + h * .45, cx + w / 2, top + h * .66);
+      x.arc(cx, top + h * .66, w / 2, 0, Math.PI); x.bezierCurveTo(cx - w / 2, top + h * .45, cx - w * .2, top + h * .25, cx, top);
+      x.fillStyle = WATER; x.fill();
+      x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = FONT(800, d ? 60 : 70); x.fillText('90%', cx, top + h * .62);
+      x.font = FONT(600, 24); x.fillText('less water', cx, top + h * .62 + (d ? 42 : 50));
+      if (d) {
+        x.font = FONT(700, 26); const w1 = x.measureText('No pesticides').width + 34, w2 = x.measureText('Grown at home').width + 34;
+        const l = cx - (w1 + w2 + 16) / 2;
+        pill(x, 'No pesticides', l, Y + Hv - 50, OKBG, OK, 26); pill(x, 'Grown at home', l + w1 + 16, Y + Hv - 50, OKBG, OK, 26);
+      }
+    },
+  };
+
+  const coverCache = new Map();
+  function coverOf(a, detail) {
+    const key = a.title + '|' + !!detail + '|' + a.main;
+    if (coverCache.has(key)) return coverCache.get(key);
+    const S = 600, c = document.createElement('canvas'); c.width = c.height = S;
+    const x = c.getContext('2d');
+    const base = a.main ? a.color : a.parent.color;
+    // very pale feature colours (Set Up's cream) fall back to the brand green for the visual
+    const acc = lum(base) > .7 ? '#4f8a3c' : lum(base) > .45 ? mixHex(base, '#000000', .38) : base;
+    x.fillStyle = mixHex(base, '#ffffff', .85); x.fillRect(0, 0, S, S);
+    x.fillStyle = base; x.fillRect(0, 0, S, 14);
+    // header: guide name + preview tag (readings are samples)
+    x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = INK;
+    fit(x, a.title, 370, detail ? 46 : 54, 800); x.fillText(a.title, 40, detail ? 82 : 90);
+    pill(x, 'PREVIEW', S - 40 - 128, detail ? 46 : 52, INK, '#ffffff', 20, true);
+    // one clear visual
+    const top = detail ? 124 : 136, hv = detail ? 290 : 320;
+    x.save(); VIZ[a.viz](x, 40, top, S - 80, hv, acc, !!detail); x.restore();
+    // status, plus one extra detail on the selected card
+    x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = INK;
+    if (detail) {
+      fit(x, a.status, S - 80, 40, 800); x.fillText(a.status, 40, 474);
+      x.fillStyle = SOFT; x.font = FONT(500, 27);
+      wrap(x, a.more, S - 80).slice(0, 3).forEach((l, i) => x.fillText(l, 40, 518 + i * 32));
+    } else {
+      fit(x, a.status, S - 80, 50, 800); x.fillText(a.status, 40, 548);
+    }
+    const url = c.toDataURL('image/png');
+    coverCache.set(key, url);
+    return url;
+  }
+
+  // ---------- drawn placeholder app screens ----------
+  const screen = $('screen');
+  const TONE = { g: ['#e3f0dc', '#3f7a2e'], a: ['#fbecd2', '#a86a12'], b: ['#dcecf3', '#2f6f8c'], n: ['#ececec', '#55565c'] };
+  function drawScreen(a, t, target = screen) {
+    const PX = 3, Wd = 112, Ht = 228, x = target.getContext('2d'), s = a.screen, live = t != null;
+    target.width = Wd * PX; target.height = Ht * PX;
+    x.setTransform(PX, 0, 0, PX, 0, 0);
+    x.fillStyle = '#f6f7f2'; x.fillRect(0, 0, Wd, Ht);
+    x.textBaseline = 'middle';
+    const F = (w, px, fam) => { x.font = w + ' ' + px + 'px ' + (fam === 'm' ? '"JetBrains Mono", Menlo, monospace' : 'Manrope, Arial, sans-serif'); };
+    // status bar
+    F(600, 5.5); x.fillStyle = '#17181c'; x.textAlign = 'left'; x.fillText('9:41', 10, 10);
+    x.fillRect(Wd - 22, 8, 10, 4); x.fillRect(Wd - 11, 9, 1.2, 2);
+    // header
+    F(500, 4.6, 'm'); x.fillStyle = 'rgba(23,24,28,.5)'; x.fillText('AGROHAVEN', 9, 24);
+    rr(x, Wd - 39, 19, 30, 10, 5); x.fillStyle = live ? '#4f8a3c' : '#17181c'; x.fill();
+    F(500, 4.4, 'm'); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(live ? '● DEMO' : 'PREVIEW', Wd - 24, 24.3);
+    F(800, 11); x.fillStyle = '#17181c'; x.textAlign = 'left'; x.fillText(s.name, 9, 38);
+
+    let y = 50;
+    const row = (i, h, draw) => {
+      rr(x, 7, y, Wd - 14, h, 5); x.fillStyle = '#fff'; x.fill();
+      draw(y); y += h + 4;
+    };
+    if (s.gauge) {
+      const v = Math.min(100, s.gauge[0] + (live ? Math.round(Math.sin(t / 2) * 2) : 0)), gx = Wd / 2, gy = y + 26;
+      x.lineWidth = 6; x.lineCap = 'round';
+      x.strokeStyle = '#e4e6df'; x.beginPath(); x.arc(gx, gy, 21, Math.PI * .75, Math.PI * 2.25); x.stroke();
+      x.strokeStyle = '#4f8a3c'; x.beginPath(); x.arc(gx, gy, 21, Math.PI * .75, Math.PI * (.75 + 1.5 * v / 100)); x.stroke();
+      x.lineCap = 'butt';
+      F(800, 10); x.fillStyle = '#17181c'; x.textAlign = 'center'; x.fillText(v + '%', gx, gy);
+      F(500, 4.6, 'm'); x.fillStyle = 'rgba(23,24,28,.5)'; x.fillText(s.gauge[1].toUpperCase(), gx, gy + 13);
+      y += 56;
+    }
+    if (s.chart) {
+      rr(x, 7, y, Wd - 14, 46, 5); x.fillStyle = '#fff'; x.fill();
+      for (let i = 0; i < 9; i++) {
+        const h = 8 + i * 3.2 + (live ? Math.sin(t + i) * 1.5 : 0);
+        rr(x, 14 + i * 10, y + 40 - h, 6, h, 2); x.fillStyle = i === 8 ? '#4f8a3c' : '#cfe1c4'; x.fill();
+      }
+      y += 50;
+    }
+    s.rows.forEach((r, i) => {
+      if (s.kind === 'steps') {
+        row(i, 22, yy => {
+          const done = i < s.done;
+          x.beginPath(); x.arc(17, yy + 11, 4.2, 0, Math.PI * 2);
+          if (done) { x.fillStyle = '#4f8a3c'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1; x.beginPath(); x.moveTo(15.2, yy + 11); x.lineTo(16.6, yy + 12.4); x.lineTo(19, yy + 9.6); x.stroke(); }
+          else { x.strokeStyle = '#b9bbb4'; x.lineWidth = 1; x.stroke(); }
+          F(700, 6.4); x.fillStyle = '#17181c'; x.textAlign = 'left'; x.fillText(r[0], 26, yy + 8);
+          F(500, 5); x.fillStyle = 'rgba(23,24,28,.5)'; x.fillText(r[1], 26, yy + 15);
+        });
+      } else if (s.kind === 'list') {
+        row(i, 24, yy => {
+          rr(x, 12, yy + 5, 14, 14, 4); x.fillStyle = TONE[r[3]][0]; x.fill();
+          F(700, 6.4); x.fillStyle = '#17181c'; x.textAlign = 'left'; x.fillText(r[0], 30, yy + 9);
+          F(500, 5); x.fillStyle = 'rgba(23,24,28,.5)'; x.fillText(r[1], 30, yy + 16);
+          F(700, 4.6); const pw = x.measureText(r[2]).width + 7;
+          rr(x, Wd - 12 - pw, yy + 8, pw, 8, 4); x.fillStyle = TONE[r[3]][0]; x.fill();
+          x.fillStyle = TONE[r[3]][1]; x.textAlign = 'center'; x.fillText(r[2], Wd - 12 - pw / 2, yy + 12.2);
+        });
+      } else {
+        row(i, 18, yy => {
+          F(600, 6); x.fillStyle = '#17181c'; x.textAlign = 'left'; x.fillText(r[0], 13, yy + 9);
+          if (r[1] === 'on') {
+            rr(x, Wd - 30, yy + 5, 16, 8, 4); x.fillStyle = '#4f8a3c'; x.fill();
+            x.beginPath(); x.arc(Wd - 18, yy + 9, 3, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill();
+          } else { F(500, 5.4, 'm'); x.fillStyle = 'rgba(23,24,28,.62)'; x.textAlign = 'right'; x.fillText(r[1], Wd - 13, yy + 9.2); }
+        });
+      }
+    });
+    if (s.tank != null && y < 176) {
+      const v = s.tank + (live ? Math.round(Math.sin(t / 2) * 2) : 0);
+      row(-2, 22, yy => {
+        F(600, 5.6); x.fillStyle = '#17181c'; x.textAlign = 'left'; x.fillText('Water tank', 13, yy + 7);
+        x.textAlign = 'right'; x.fillText(v + '%', Wd - 13, yy + 7);
+        rr(x, 13, yy + 13, Wd - 40, 4, 2); x.fillStyle = '#e4e6df'; x.fill();
+        rr(x, 13, yy + 13, (Wd - 40) * v / 100, 4, 2); x.fillStyle = '#2f6f8c'; x.fill();
+      });
+    }
+    // placeholder note + bottom nav
+    F(500, 4.2, 'm'); x.fillStyle = 'rgba(23,24,28,.38)'; x.textAlign = 'center';
+    x.fillText('PLACEHOLDER SCREEN', Wd / 2, Ht - 32);
+    x.fillStyle = '#fff'; x.fillRect(0, Ht - 24, Wd, 24);
+    x.fillStyle = '#e4e6df'; x.fillRect(0, Ht - 24, Wd, .6);
+    for (let i = 0; i < 4; i++) { rr(x, 16 + i * 24, Ht - 16, 8, 8, 2.5); x.fillStyle = i === 0 ? '#4f8a3c' : '#c8cac3'; x.fill(); }
+    rr(x, Wd / 2 - 16, Ht - 4, 32, 1.6, 1); x.fillStyle = '#17181c'; x.fill();
+  }
+
+  // ---------- elements ----------
+  const canvas = $('canvas'), ui = $('ui'), deck = $('deck'), sleeve = $('sleeve'), phone = $('phone');
+  const info = $('info'), player = $('player'), hint = $('hint'), row = $('row'), track = $('track'), caption = $('caption');
+  const shelfEl = $('shelf'), contact = $('contact'), tip = $('tip');
+  let box = null, deckK = 1, visStart = 0, visEnd = SHELF.length;
+
+  // spines: grow guides with a small crop / water / light icon at the foot
+  const ICONS = {
+    crop: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14.5V8.5M8 8.5C8 5.6 6.2 4 3 4c0 3 1.8 4.5 5 4.5zM8 10c0-2.6 1.8-4.2 5-4.2 0 2.9-1.8 4.2-5 4.2z"/></svg>',
+    water: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 2c2.7 3.3 4.4 5.7 4.4 7.8a4.4 4.4 0 0 1-8.8 0C3.6 7.7 5.3 5.3 8 2z"/></svg>',
+    light: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.2 1.2M11.4 11.4l1.2 1.2M3.4 12.6l1.2-1.2M11.4 4.6l1.2-1.2"/></svg>',
+  };
+  SHELF.forEach((a, i) => {
+    a.h = 101 + Math.round(hash(i, 1) * 10);
+    a.lean = (hash(i, 2) * 1.7 - .85).toFixed(2);
+    const b = document.createElement('button');
+    b.className = 'spine';
+    b.setAttribute('aria-label', a.title + ' grow guide' + (a.main ? '' : ', part of ' + a.parent.title));
+    b.style.height = a.h + 'px'; b.style.top = (FOOT - a.h) + 'px';
+    b.style.background = a.color; b.style.color = textOn(a.color);
+    b.style.setProperty('--lean', a.lean + 'deg');
+    b.innerHTML = '<i class="band"></i><div class="t"><b></b></div>' + ICONS[a.icon];
+    b.querySelector('b').textContent = a.title;
+    b.addEventListener('click', () => {
+      // while touring, a spine takes the visitor to its feature (sections go to their main guide)
+      if (TOUR && cur == null) return requestFocus(MAIN.indexOf(a.main ? a : a.parent));
+      cur === i ? putBack() : pull(i);
+    });
+    b.addEventListener('mouseenter', () => showTip(i));
+    b.addEventListener('focus', () => showTip(i));
+    b.addEventListener('mouseleave', hideTip);
+    b.addEventListener('blur', hideTip);
+    a.el = b; shelfEl.appendChild(b);
+  });
+  function showTip(i) {
+    const a = SHELF[i]; if (a.x == null) return;
+    tip.innerHTML = ''; const t = document.createElement('b'); t.textContent = a.title;
+    const s = document.createElement('span'); s.textContent = a.main ? a.hint : a.parent.title + ' guide'; tip.append(t, s);
+    tip.style.left = (a.x + SPINE_W / 2) + 'px';
+    tip.style.top = (FOOT - a.h - (cur === i ? 34 : 12) - 8) + 'px';
+    tip.classList.add('show');
+  }
+  function hideTip() { tip.classList.remove('show'); }
+
+  // card row: one card per chapter
+  let focus = 5, TOUR = false;
+  MAIN.forEach((a, i) => {
+    const d = document.createElement('div'); d.className = 'cover'; d.dataset.i = i;
+    const img = new Image(); img.alt = a.title + ' preview: ' + a.status; img.draggable = false;
+    d.appendChild(img); track.appendChild(d); a.cover = d; a.img = img;
+  });
+  function refreshArt() {
+    coverCache.clear();
+    MAIN.forEach((a, k) => { a.img.src = coverOf(a, k === focus); });
+    if (cur != null) {
+      const a = SHELF[cur];
+      sleeve.style.backgroundImage = 'url("' + coverOf(a, true) + '")';
+      $('pThumb').style.backgroundImage = 'url("' + coverOf(a) + '")';
+      drawScreen(a, playing ? liveT : null);
+    }
+  }
+  function setFocus(i) {
+    focus = Math.max(0, Math.min(MAIN.length - 1, i));
+    // the selected card shows one extra detail; its neighbours stay compact
+    MAIN.forEach((a, k) => {
+      a.cover.classList.toggle('focus', k === focus);
+      const src = coverOf(a, k === focus); if (a.img.getAttribute('src') !== src) a.img.src = src;
+    });
+    const a = MAIN[focus];
+    caption.innerHTML = '';
+    const b = document.createElement('b'); b.textContent = a.title;
+    const t = document.createElement('div'); t.textContent = a.hint;
+    const y = document.createElement('span'); y.textContent = 'Click the card to open this guide';
+    caption.append(b, t, y);
+    positionTrack(0);
+  }
+  function positionTrack(dx) {
+    if (!box) return;
+    const anchor = TOUR ? box.w * .42 : box.w / 2;
+    const off = anchor - (focus * 129 + 26.5 + 60);
+    track.style.transform = 'translateX(' + (off + dx) + 'px)';
+  }
+
+  // drag / click
+  let drag = null;
+  row.addEventListener('pointerdown', e => {
+    if (cur != null || e.button !== 0) return;
+    e.preventDefault();
+    drag = { x: e.clientX, dx: 0, target: e.target.closest('.cover') };
+    row.setPointerCapture(e.pointerId);
+  });
+  row.addEventListener('pointermove', e => {
+    if (!drag) return;
+    drag.dx = (e.clientX - drag.x) / canvasScale();
+    if (Math.abs(drag.dx) > 4) row.classList.add('dragging');
+    if (row.classList.contains('dragging')) positionTrack(drag.dx);
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const d = drag; drag = null; row.classList.remove('dragging');
+    if (Math.abs(d.dx) <= 4) {
+      if (d.target) { const i = +d.target.dataset.i; i === focus ? pull(SHELF.indexOf(MAIN[i])) : requestFocus(i); }
+      else positionTrack(0);
+    } else { positionTrack(0); requestFocus(focus - Math.round(d.dx / 129)); }
+  };
+  row.addEventListener('pointerup', endDrag);
+  row.addEventListener('pointercancel', endDrag);
+
+  // wheel: one step per gesture
+  let wheelLock = false, wheelT = 0;
+  const EMBED = document.documentElement.hasAttribute('data-embed');
+  addEventListener('wheel', e => {
+    if (TOUR) {
+      // The page owns scrolling during the tour: hand every wheel gesture up to it.
+      e.preventDefault();
+      const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      parent.postMessage({ type: 'agrohaven-scroll', dy: d * k }, location.origin);
+      return;
+    }
+    if (cur != null) return;
+    if (EMBED && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    clearTimeout(wheelT); wheelT = setTimeout(() => { wheelLock = false; }, 220);
+    if (wheelLock || Math.abs(d) < 4) return;
+    wheelLock = true; setFocus(focus + (d > 0 ? 1 : -1));
+  }, { passive: false });
+
+  // ---------- layout ----------
+  const canvasScale = () => Math.max(innerWidth / W, innerHeight / H);
+  function layout() {
+    const vw = innerWidth, vh = innerHeight, s = canvasScale();
+    const ox = (vw - W * s) / 2, oy = (vh - H * s) / 2;
+    canvas.style.transform = 'translate(' + ox + 'px,' + oy + 'px) scale(' + s + ')';
+    const vx0 = -ox / s, vx1 = (vw - ox) / s, vy0 = -oy / s, vy1 = (vh - oy) / s;
+    const L = Math.max(234, vx0 + 8), R = Math.min(1265, vx1 - 8), T = Math.max(78, vy0 + 8), B = Math.min(660, vy1 - 8);
+    box = { L, R, T, B, w: R - L, h: B - T, cx: (L + R) / 2 };
+    Object.assign(ui.style, { left: L + 'px', top: T + 'px', width: box.w + 'px', height: box.h + 'px' });
+    const narrow = box.w < 700;
+    ui.classList.toggle('narrow', narrow);
+    // chapter text sits a little higher than the hint so a raised spine never covers it
+    hint.style.bottom = Math.max(0, B - 540) + 'px';
+    info.style.bottom = player.style.bottom = Math.max(0, B - 516) + 'px';
+    // keep the chapter text clear of the growing rack on the left of the photo
+    info.style.left = Math.max(28, 290 - L) + 'px';
+
+    // narrow walls: lift the card and shrink it so it clears the chapter text below
+    box.deckTop = T + (narrow ? 100 : 143);
+    const infoTop = Math.min(B, 516) - (cur != null ? info.offsetHeight : 150) - 12;
+    deckK = Math.min(1, (box.w / 2 - 22) / 265, narrow ? (infoTop - box.deckTop) / 260 : 1);
+    deck.style.left = (box.cx - 30 - 130) + 'px';
+    deck.style.top = box.deckTop + 'px';
+    deck.style.transform = deckK < 1 ? 'scale(' + deckK + ')' : '';
+
+    const l0 = Math.max(278, vx0 + 8), l1 = Math.min(1244, vx1 - 8), lw = l1 - l0;
+    const n = Math.max(0, Math.min(SHELF.length, Math.floor((lw + .9) / PITCH)));
+    visStart = Math.floor((SHELF.length - n) / 2); visEnd = visStart + n;
+    const x0 = l0 + (lw - (n * PITCH - .9)) / 2;
+    SHELF.forEach((a, i) => {
+      if (i < visStart || i >= visEnd) { a.el.hidden = true; a.x = null; return; }
+      a.el.hidden = false; a.x = x0 + (i - visStart) * PITCH; a.el.style.left = a.x + 'px';
+    });
+    contact.style.left = (x0 - 4) + 'px'; contact.style.width = Math.max(0, n * PITCH + 8) + 'px';
+    positionTrack(0);
+  }
+  addEventListener('resize', layout);
+
+  // ---------- pick / put back ----------
+  let cur = null, seq = 0, playing = false, liveT = 0, liveTimer = 0;
+  const later = (ms, tok, fn) => setTimeout(() => { if (tok === seq) fn(); }, ms);
+
+  function sleeveAnim(a, reverse) {
+    sleeve.getAnimations().forEach(x => x.cancel());
+    const sx0 = a.x != null ? a.x + SPINE_W / 2 : box.cx;
+    const sy0 = FOOT - a.h / 2 - 34;
+    const fx = box.cx - 30, fy = box.deckTop + 130 * deckK;
+    const dx = (sx0 - fx) / deckK, dy = (sy0 - fy) / deckK;
+    const kx = SPINE_W / 260 / deckK, ky = a.h / 260 / deckK;
+    const frames = [
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + kx + ',' + ky + ')', filter: 'brightness(.7)' },
+      { offset: .5, transform: 'translate(' + dx * .3 + 'px,' + dy * .3 + 'px) scale(.25,.86)', filter: 'brightness(.86)' },
+      { transform: 'translate(0px,0px) scale(1,1)', filter: 'brightness(1)' },
+    ];
+    if (reverse) frames.reverse();
+    return sleeve.animate(frames, {
+      duration: dur(reverse ? 520 : 820),
+      easing: reverse ? 'cubic-bezier(.5,0,.75,.35)' : 'cubic-bezier(.3,.7,.2,1)',
+      fill: reverse ? 'forwards' : 'none',
+    });
+  }
+
+  function resetDeckInstant() {
+    phone.classList.add('instant');
+    phone.classList.remove('slid', 'on');
+    void phone.offsetWidth;
+    phone.classList.remove('instant');
+    info.classList.remove('show'); player.classList.remove('show');
+  }
+
+  function pull(i) {
+    if (i == null || i < 0 || cur === i) return;
+    const tok = ++seq, a = SHELF[i];
+    if (cur != null) { stopLive(); SHELF[cur].el.classList.remove('pulled'); resetDeckInstant(); }
+    cur = i;
+    document.body.classList.add('out'); syncToggle();
+    a.el.classList.add('pulled'); hideTip();
+
+    sleeve.style.backgroundImage = 'url("' + coverOf(a, true) + '")';
+    sleeve.hidden = false;
+    drawScreen(a, null);
+    $('infoKicker').textContent = a.kicker;
+    $('infoTitle').textContent = a.title;
+    $('infoCaption').textContent = a.caption;
+    $('pThumb').style.backgroundImage = 'url("' + coverOf(a) + '")';
+    $('pL1').textContent = a.title;
+    updateLiveLabel();
+
+    layout();
+    sleeveAnim(a, false);
+    later(dur(420), tok, () => { info.classList.add('show'); player.classList.add('show'); });
+    later(dur(820), tok, () => { phone.classList.add('on', 'slid'); });
+  }
+
+  function putBack() {
+    if (cur == null) return;
+    const tok = ++seq, a = SHELF[cur];
+    stopLive();
+    phone.classList.remove('slid');
+    info.classList.remove('show'); player.classList.remove('show');
+    later(dur(220), tok, () => { phone.classList.remove('on'); sleeveAnim(a, true); });
+    later(dur(220 + 520), tok, () => {
+      sleeve.hidden = true; sleeve.getAnimations().forEach(x => x.cancel());
+      a.el.classList.remove('pulled');
+      cur = null; document.body.classList.remove('out'); syncToggle();
+    });
+  }
+
+  function step(d) {
+    if (TOUR) return requestFocus(focus + d);
+    if (cur == null || visEnd <= visStart) return;
+    let i;
+    if (cur < visStart || cur >= visEnd) i = d > 0 ? visStart : visEnd - 1;
+    else { i = cur + d; if (i < visStart) i = visEnd - 1; if (i >= visEnd) i = visStart; }
+    pull(i);
+  }
+
+  function syncToggle() {
+    $('btnWall').setAttribute('aria-pressed', String(cur == null));
+    $('btnShelf').setAttribute('aria-pressed', String(cur != null));
+  }
+  $('btnWall').addEventListener('click', putBack);
+  $('btnShelf').addEventListener('click', () => { if (cur == null) pull(SHELF.indexOf(MAIN[focus])); });
+  sleeve.addEventListener('click', putBack);
+  phone.addEventListener('click', toggleLive);
+  $('bPlay').addEventListener('click', toggleLive);
+  $('bPrev').addEventListener('click', () => step(-1));
+  $('bNext').addEventListener('click', () => step(1));
+
+  // ---------- demo mode (animates the sample values on the placeholder screen) ----------
+  function updateLiveLabel() {
+    $('pL2').textContent = playing ? 'Demo running · sample data' : 'Press play for a quick demo';
+    $('bPlay').setAttribute('aria-label', playing ? 'Stop demo' : 'Play demo');
+  }
+  function toggleLive() { if (cur == null) return; playing ? stopLive() : startLive(); }
+  function startLive() {
+    playing = true; player.classList.add('playing'); updateLiveLabel();
+    const a = SHELF[cur];
+    const tick = () => { liveT += .5; drawScreen(a, liveT); };
+    tick(); liveTimer = setInterval(tick, 600);
+  }
+  function stopLive() {
+    if (!playing) return;
+    playing = false; clearInterval(liveTimer); player.classList.remove('playing'); updateLiveLabel();
+    if (cur != null) drawScreen(SHELF[cur], null);
+  }
+
+  // ---------- scroll tour (the landing page maps its scroll position to a feature) ----------
+  const tourScreen = $('tourScreen');
+  function setTour(on, index) {
+    TOUR = on;
+    document.documentElement.classList.toggle('tour', on);
+    MAIN.forEach(a => a.el.classList.remove('lit'));
+    if (on) tourFocus(index || 0); else positionTrack(0);
+  }
+  function tourFocus(i) {
+    i = Math.max(0, Math.min(MAIN.length - 1, i | 0));
+    if (cur != null) {
+      // a guide is open: swap to this feature's guide with the existing pull-out animation
+      if (SHELF[cur] !== MAIN[i]) pull(SHELF.indexOf(MAIN[i]));
+      focus = i;
+    } else setFocus(i);
+    MAIN.forEach((a, k) => a.el.classList.toggle('lit', TOUR && k === i));
+    drawScreen(MAIN[i], null, tourScreen);
+  }
+  function requestFocus(i) {
+    i = Math.max(0, Math.min(MAIN.length - 1, i));
+    if (TOUR) parent.postMessage({ type: 'agrohaven-go', index: i }, location.origin);
+    else setFocus(i);
+  }
+
+  // ---------- keyboard ----------
+  addEventListener('keydown', e => {
+    const ae = document.activeElement;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const d = e.key === 'ArrowRight' ? 1 : -1;
+      cur != null ? step(d) : requestFocus(focus + d);
+      e.preventDefault();
+    } else if (e.key === ' ' || e.code === 'Space') {
+      if (ae && ae.tagName === 'BUTTON' && !ae.classList.contains('spine')) return;
+      if (cur != null) { e.preventDefault(); toggleLive(); }
+    } else if (e.key === 'Escape') {
+      putBack();
+    }
+  });
+
+  // ---------- theme ----------
+  // Follows the site convention: <html data-theme> or class="dark", then localStorage.theme
+  // ("light" | "dark" | "system"), then the OS setting.
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  function wantedTheme() {
+    const root = document.documentElement;
+    if (root.classList.contains('dark')) return 'dark';
+    let stored = null; try { stored = localStorage.getItem('theme'); } catch (e) {}
+    if (stored === 'dark' || stored === 'light') return stored;
+    return sysDark.matches ? 'dark' : 'light';
+  }
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    $('themeBtn').setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+  applyTheme(wantedTheme());
+  $('themeBtn').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', next); } catch (e) {}
+    applyTheme(next);
+  });
+  sysDark.addEventListener('change', () => applyTheme(wantedTheme()));
+  addEventListener('storage', e => { if (e.key === 'theme') applyTheme(wantedTheme()); });
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || !e.data) return;
+    const m = e.data;
+    if (m.type === 'agrohaven-theme' && (m.theme === 'dark' || m.theme === 'light')) applyTheme(m.theme);
+    if (m.type === 'agrohaven-tour') setTour(!!m.on, m.index);
+    if (m.type === 'agrohaven-focus') tourFocus(m.index);
+  });
+
+  // ---------- clock ----------
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function tickClock() {
+    const d = new Date();
+    $('time').textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    $('date').textContent = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+  }
+  tickClock(); setInterval(tickClock, 15000);
+
+  layout();
+  setFocus(5);
+  // Tell the landing page we're listening, so it can send theme and tour state straight away.
+  if (EMBED && parent !== window) parent.postMessage({ type: 'agrohaven-ready' }, location.origin);
+  refreshArt();
+  // Redraw canvas art once the web fonts are in.
+  if (document.fonts) Promise.all(['800 40px Manrope', '600 10px Manrope', '500 10px "JetBrains Mono"'].map(f => document.fonts.load(f)))
+    .then(refreshArt, () => {});
+
+  // Deep link: #guide-4 (or the older #chapter-4) opens that guide.
+  const m = location.hash.match(/^#(?:guide|chapter)-(\d+)$/);
+  if (m && MAIN[m[1] - 1]) setTimeout(() => pull(SHELF.indexOf(MAIN[m[1] - 1])), 300);
+})();
+</script>
+</body>
+</html>
