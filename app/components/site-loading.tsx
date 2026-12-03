@@ -1,0 +1,75 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useSyncExternalStore } from "react";
+import { CONTACT_VIDEO, HERO_CLIPS, loadLandingMedia } from "./landing-media";
+
+const READY_EVENT = "agrohaven:ready";
+
+function subscribe(onChange: () => void) {
+  window.addEventListener(READY_EVENT, onChange);
+  return () => window.removeEventListener(READY_EVENT, onChange);
+}
+
+function isReady() {
+  return !document.documentElement.hasAttribute("data-site-loading");
+}
+
+export function useSiteReady() {
+  return useSyncExternalStore(subscribe, isReady, () => false);
+}
+
+export function SiteLoading() {
+  useEffect(() => {
+    const content = document.getElementById("site-content");
+    if (!content || isReady()) return;
+    content.inert = true;
+
+    function reveal() {
+      if (content) content.inert = false;
+      document.documentElement.removeAttribute("data-site-loading");
+      window.dispatchEvent(new Event(READY_EVENT));
+    }
+
+    window.addEventListener(READY_EVENT, revealIfReady);
+    function revealIfReady() {
+      if (isReady() && content) content.inert = false;
+    }
+
+    const firstFrame = window.requestAnimationFrame(() => {
+      const images = [...content.querySelectorAll("img")].map((image) => {
+        image.loading = "eager";
+        return image.decode();
+      });
+      const belowFoldMedia = [
+        "/mascot/lean.webp", "/mascot/wave.webp", "/mascot/point.webp",
+        "/ask/banner-peek.webp", "/ask/banner-wave.webp",
+      ].map((src) => {
+        const image = new window.Image();
+        image.src = src;
+        return image.decode();
+      });
+      const motion = window.matchMedia("(prefers-reduced-motion: no-preference)").matches
+        ? [...Object.values(HERO_CLIPS), CONTACT_VIDEO].map(loadLandingMedia)
+        : [];
+
+      void Promise.allSettled([...images, ...belowFoldMedia, ...motion, document.fonts.ready]).then(reveal);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.removeEventListener(READY_EVENT, revealIfReady);
+      content.inert = false;
+    };
+  }, []);
+
+  return (
+    <div className="site-loading" role="status" aria-label="Loading AgroHaven">
+      <div className="site-loading-content">
+        <Image src="/mascot/leaf-mark.svg" alt="" width={54} height={54} unoptimized loading="eager" />
+        <span>AgroHaven</span>
+        <small>Loading the garden…</small>
+      </div>
+    </div>
+  );
+}

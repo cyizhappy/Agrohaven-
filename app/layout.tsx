@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { SiteLoading } from "./components/site-loading";
 import "./globals.css";
 
 const barlow = localFont({
@@ -24,19 +25,22 @@ export const metadata: Metadata = {
   title: "AgroHaven — Grow fresh food indoors",
   description:
     "Meet AgroHaven, an indoor growing system with an app that helps you care for what you grow.",
-  icons: { icon: "/icon.svg" },
+  icons: { icon: { url: "/icon.svg", type: "image/svg+xml", sizes: "any" } },
 };
 
-// Applied before first paint: saved choice, else the system setting. Same key the gallery reads.
-const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
+// Apply the saved theme and show the loading screen before the first paint.
+const bootstrap = `(function(){var root=document.documentElement;try{if(localStorage.getItem("theme")==="dark")root.dataset.theme="dark"}catch(e){}root.dataset.siteLoading="true";setTimeout(function(){if(root.hasAttribute("data-site-loading")){root.removeAttribute("data-site-loading");window.dispatchEvent(new Event("agrohaven:ready"));}},25000)})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-theme="light" className={`${barlow.variable} ${montserrat.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: bootstrap }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <SiteLoading />
+        <div id="site-content">{children}</div>
+      </body>
     </html>
   );
 }

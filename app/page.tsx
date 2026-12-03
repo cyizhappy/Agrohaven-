@@ -1,33 +1,12 @@
-import { CONTACT_EMAIL } from "./components/ask-form";
+import Image from "next/image";
 import { AskLauncher } from "./components/ask-launcher";
 import { FeatureRunway } from "./components/feature-runway";
 import { HeroStage } from "./components/hero-stage";
+import { SceneFooter } from "./components/scene-footer";
 import { SupportSections } from "./components/support-sections";
 import { ThemeToggle } from "./components/theme";
 
 const WAITLIST_URL = "https://agrohaven.vercel.app/waitlist";
-
-function Logo() {
-  return (
-    <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#0f2a1a" />
-      <path
-        d="M16 26c.2-7 5.2-12.4 11-14.2-1.6 8.4-6.6 13.6-11 14.2z"
-        fill="#3dbb5c"
-      />
-      <path
-        d="M16 26C15.8 19 10.8 13.6 5 11.8 6.6 20.2 11.6 25.4 16 26z"
-        fill="#2a9a47"
-      />
-      <path
-        d="M16 26V13"
-        stroke="#e8f7ec"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 export default function Home() {
   return (
@@ -35,7 +14,7 @@ export default function Home() {
       <header className="site-nav">
         <div className="nav-inner">
           <a className="brand" href="#top" aria-label="AgroHaven home">
-            <Logo />
+            <Image src="/mascot/leaf-mark.svg" alt="" width={36} height={36} unoptimized loading="eager" />
             <span>AgroHaven</span>
           </a>
           <nav aria-label="Page">
@@ -87,11 +66,7 @@ export default function Home() {
 
       <AskLauncher />
 
-      <footer className="site-footer">
-        <span>© 2026 AgroHaven · Grow green, live clean.</span>
-        <a href={WAITLIST_URL}>Join the app waitlist</a>
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-      </footer>
+      <SceneFooter waitlistUrl={WAITLIST_URL} />
     </>
   );
 }

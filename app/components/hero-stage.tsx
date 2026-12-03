@@ -2,18 +2,16 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { HERO_CLIPS, loadLandingMedia } from "./landing-media";
+import { useSiteReady } from "./site-loading";
 import { useReducedMotion } from "./theme";
 
 const LANDSCAPE = "/Distant%20paper-clay%20mountain%20terraces.png";
 const MOONLIT_LANDSCAPE = "/hero/farm-moonlit.png";
-const CLIPS = {
-  entrance: "/hero/farm-entrance-transparent.webp",
-  grazing: "/hero/farm-grazing-transparent.webp",
-};
 // The entrance walks for 3.2s, then holds the loop's first frame for 0.7s.
 const WALK_DURATION = 3200;
 
-type Phase = "settled" | keyof typeof CLIPS;
+type Phase = "settled" | keyof typeof HERO_CLIPS;
 
 function LandscapeLayers({ foreground = false }: { foreground?: boolean }) {
   return (
@@ -30,30 +28,29 @@ function ActorsPose() {
 
 function AnimatedActors() {
   const [phase, setPhase] = useState<Phase>("settled");
-  const [sources, setSources] = useState<{ entrance: string; grazing: string }>();
+  const [sources, setSources] = useState<{ entrance: string | null; grazing: string }>();
   const [startGrazing, setStartGrazing] = useState(false);
   const timer = useRef<number | null>(null);
 
   useEffect(() => {
-    const request = new AbortController();
+    let active = true;
+    const startSettled = document.documentElement.dataset.theme === "dark";
     const urls: string[] = [];
-    async function fetchClip(path: string) {
-      const response = await fetch(path, { signal: request.signal });
-      if (!response.ok) throw new Error("Could not load the farm animation");
-      return response.blob();
-    }
 
-    // Prepare both files before the walk so a slow loop download can't interrupt the handoff.
-    void Promise.all([fetchClip(CLIPS.entrance), fetchClip(CLIPS.grazing)]).then(([entrance, grazing]) => {
-      if (request.signal.aborted) return;
-      const entranceUrl = URL.createObjectURL(entrance);
+    // Use the bytes prepared before reveal so the walk never waits on the loop mid-scene.
+    const entrance = startSettled ? Promise.resolve(null) : loadLandingMedia(HERO_CLIPS.entrance);
+    void Promise.all([entrance, loadLandingMedia(HERO_CLIPS.grazing)]).then(([walk, grazing]) => {
+      if (!active) return;
+      const entranceUrl = walk ? URL.createObjectURL(walk) : null;
       const grazingUrl = URL.createObjectURL(grazing);
-      urls.push(entranceUrl, grazingUrl);
+      if (entranceUrl) urls.push(entranceUrl);
+      urls.push(grazingUrl);
       setSources({ entrance: entranceUrl, grazing: grazingUrl });
+      if (!walk) setStartGrazing(true);
     }).catch(() => {});
 
     return () => {
-      request.abort();
+      active = false;
       urls.forEach((url) => URL.revokeObjectURL(url));
       if (timer.current !== null) window.clearTimeout(timer.current);
     };
@@ -62,7 +59,7 @@ function AnimatedActors() {
   return (
     <div className="hero-actors" data-phase={phase}>
       <ActorsPose />
-      {sources && phase !== "grazing" && (
+      {sources?.entrance && phase !== "grazing" && (
         <Image
           className="hero-actors-entrance"
           src={sources.entrance}
@@ -96,6 +93,7 @@ function AnimatedActors() {
 /** The PNG, cows, and animation crop all use the 1672 × 941 artwork as their coordinate space. */
 export function HeroStage() {
   const reduced = useReducedMotion();
+  const ready = useSiteReady();
 
   return (
     <>
@@ -116,7 +114,7 @@ export function HeroStage() {
           <Image src="/hero/cow-hillside-standing.webp" alt="" fill unoptimized loading="eager" />
         </div>
 
-        {reduced === false ? <AnimatedActors /> : (
+        {ready && reduced === false ? <AnimatedActors /> : (
           <div className="hero-actors" data-phase="settled"><ActorsPose /></div>
         )}
       </div>
