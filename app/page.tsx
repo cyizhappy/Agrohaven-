@@ -34,7 +34,7 @@ export default function Home() {
             </h1>
             <p className="hero-lede">
               Grow leafy greens and herbs at home, <br />
-              and check on your garden from your phone.
+              and get sensor updates on your phone.
             </p>
             <div className="hero-stores" role="group" aria-label="AgroHaven mobile app">
               <a className="btn hero-store hero-store--play" href={WAITLIST_URL} aria-label="Join the AgroHaven waitlist for Google Play">

@@ -34,6 +34,11 @@ export type Feature = {
   color: string; // the feature colour from the guides, used for the phone case
   screen: Screen;
   sections: [string, string][];
+  connection?: {
+    art: "tank" | "controls" | "alert";
+    hardware: string;
+    explanation: string;
+  };
 };
 
 export const FEATURES: Feature[] = [
@@ -83,6 +88,11 @@ export const FEATURES: Feature[] = [
   },
   {
     title: "My Garden",
+    connection: {
+      art: "tank",
+      hardware: "Water-level sensor",
+      explanation: "The tower sends its tank reading to My Garden so you can check the water while looking through your plants.",
+    },
     heading: "See your whole garden",
     summary:
       "Every plant, its tower and its day count, with a clear status for each.",
@@ -188,6 +198,11 @@ export const FEATURES: Feature[] = [
   },
   {
     title: "Water Tank",
+    connection: {
+      art: "tank",
+      hardware: "Water-level sensor",
+      explanation: "The sensor measures how much water is in the reservoir. The tower sends that reading to the app, where it appears on the tank gauge.",
+    },
     heading: "Keep the tank topped up",
     summary: "See the tank level at a glance and refill before it runs low.",
     actions: [
@@ -257,6 +272,11 @@ export const FEATURES: Feature[] = [
   },
   {
     title: "Lighting",
+    connection: {
+      art: "controls",
+      hardware: "Grow-light controller",
+      explanation: "Set the brightness and light hours in the app. The tower’s controller applies those settings to its grow lights.",
+    },
     heading: "Set your grow lights",
     summary:
       "Choose when the full-spectrum LEDs turn on and off, and how bright they are.",
@@ -326,6 +346,11 @@ export const FEATURES: Feature[] = [
   },
   {
     title: "Smart Alerts",
+    connection: {
+      art: "alert",
+      hardware: "Water-level sensor",
+      explanation: "When the tower reports a low tank level, the app can send a refill alert so you know the tower needs water.",
+    },
     heading: "Get a nudge when it matters",
     summary: "Alerts tell you when to refill water or check nutrients.",
     actions: [
@@ -370,6 +395,11 @@ export const FEATURES: Feature[] = [
   },
   {
     title: "Remote Schedules",
+    connection: {
+      art: "controls",
+      hardware: "Tower controller",
+      explanation: "Change the light or feed schedule in the app. The tower receives the new times and follows that schedule.",
+    },
     heading: "Change schedules from anywhere",
     summary: "Adjust light and feed times without standing next to the tower.",
     actions: [
@@ -446,6 +476,11 @@ export const FEATURES: Feature[] = [
   },
   {
     title: "Multi-Tower",
+    connection: {
+      art: "alert",
+      hardware: "Connected towers",
+      explanation: "Each tower reports its own tank level. The app keeps the readings with their towers so you can see which one needs a refill.",
+    },
     heading: "Run several towers",
     summary:
       "Look after every tower from one app, at home, at school or in a community garden.",
