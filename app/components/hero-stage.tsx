@@ -2,16 +2,19 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { HERO_CLIPS, loadLandingMedia } from "./landing-media";
+import { GARDEN_VIDEO, loadLandingMedia } from "./landing-media";
 import { useSiteReady } from "./site-loading";
 import { useReducedMotion } from "./theme";
 
 const LANDSCAPE = "/Distant%20paper-clay%20mountain%20terraces.png";
 const MOONLIT_LANDSCAPE = "/hero/farm-moonlit.png";
-// The entrance walks for 3.2s, then holds the loop's first frame for 0.7s.
-const WALK_DURATION = 3200;
-
-type Phase = "settled" | keyof typeof HERO_CLIPS;
+const GARDEN_POSE = "/hero/garden-watering-still.webp";
+const GARDEN_POSTER = "/hero/garden-watering-poster.webp";
+const FRAME_WIDTH = 780;
+const FRAME_HEIGHT = 256;
+// Start after the walk, with the farmer standing and the can upright.
+const WATERING_LOOP_START = 61 / 24;
+const WATERING_REPEATS = 5;
 
 function LandscapeLayers({ foreground = false }: { foreground?: boolean }) {
   return (
@@ -22,79 +25,140 @@ function LandscapeLayers({ foreground = false }: { foreground?: boolean }) {
   );
 }
 
-function ActorsPose() {
-  return <Image className="hero-actors-pose" src="/hero/farm-settled-transparent.webp" alt="" fill unoptimized loading="eager" />;
-}
-
-function AnimatedActors() {
-  const [phase, setPhase] = useState<Phase>("settled");
-  const [sources, setSources] = useState<{ entrance: string | null; grazing: string }>();
-  const [startGrazing, setStartGrazing] = useState(false);
-  const timer = useRef<number | null>(null);
+function GardenVideo() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [painted, setPainted] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    const startSettled = document.documentElement.dataset.theme === "dark";
-    const urls: string[] = [];
+    const video = videoRef.current;
+    const canvas = canvasRef.current?.getContext("2d");
+    const atlas = document.createElement("canvas");
+    atlas.width = FRAME_WIDTH * 2;
+    atlas.height = FRAME_HEIGHT;
+    const source = atlas.getContext("2d", { willReadFrequently: true });
+    if (!video || !canvas || !source) return;
 
-    // Use the bytes prepared before reveal so the walk never waits on the loop mid-scene.
-    const entrance = startSettled ? Promise.resolve(null) : loadLandingMedia(HERO_CLIPS.entrance);
-    void Promise.all([entrance, loadLandingMedia(HERO_CLIPS.grazing)]).then(([walk, grazing]) => {
+    const frame = canvas.createImageData(FRAME_WIDTH, FRAME_HEIGHT);
+    let active = true;
+    let inView = false;
+    let url: string | undefined;
+    let hasPainted = false;
+    let lastTime = -1;
+    let repeats = 0;
+    let cancelFrame: (() => void) | undefined;
+
+    function draw() {
+      cancelFrame = undefined;
+      if (!active || !video || !source || !canvas) return;
+      if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.currentTime !== lastTime) {
+        lastTime = video.currentTime;
+        source.drawImage(video, 0, 0, atlas.width, atlas.height);
+        const pixels = source.getImageData(0, 0, atlas.width, atlas.height).data;
+        // The right half of each video frame is the grayscale alpha mask for the left half.
+        const rowBytes = FRAME_WIDTH * 4;
+        for (let row = 0; row < FRAME_HEIGHT; row++) {
+          const colorStart = row * rowBytes * 2;
+          const outputStart = row * rowBytes;
+          for (let column = 0; column < rowBytes; column += 4) {
+            const color = colorStart + column;
+            const output = outputStart + column;
+            frame.data[output] = pixels[color];
+            frame.data[output + 1] = pixels[color + 1];
+            frame.data[output + 2] = pixels[color + 2];
+            frame.data[output + 3] = (pixels[color + rowBytes] - 3) * 255 / 250;
+          }
+        }
+        canvas.putImageData(frame, 0, 0);
+        if (!hasPainted) {
+          hasPainted = true;
+          setPainted(true);
+        }
+      }
+      if (video.paused || video.ended) return;
+      if (typeof video.requestVideoFrameCallback === "function") {
+        const id = video.requestVideoFrameCallback(draw);
+        cancelFrame = () => video.cancelVideoFrameCallback(id);
+      } else {
+        const id = requestAnimationFrame(draw);
+        cancelFrame = () => cancelAnimationFrame(id);
+      }
+    }
+
+    const updatePlayback = () => {
+      if (inView && url && !video.ended) {
+        void video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    };
+    const onPlaying = () => {
+      if (!cancelFrame) draw();
+    };
+    const onPause = () => {
+      cancelFrame?.();
+      cancelFrame = undefined;
+    };
+    const onEnded = () => {
+      if (repeats >= WATERING_REPEATS) return;
+      repeats += 1;
+      video.currentTime = WATERING_LOOP_START;
+      updatePlayback();
+    };
+    const visibility = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      updatePlayback();
+    });
+    visibility.observe(canvas.canvas);
+    video.addEventListener("playing", onPlaying);
+    video.addEventListener("pause", onPause);
+    video.addEventListener("ended", onEnded);
+
+    void loadLandingMedia(GARDEN_VIDEO).then((blob) => {
       if (!active) return;
-      const entranceUrl = walk ? URL.createObjectURL(walk) : null;
-      const grazingUrl = URL.createObjectURL(grazing);
-      if (entranceUrl) urls.push(entranceUrl);
-      urls.push(grazingUrl);
-      setSources({ entrance: entranceUrl, grazing: grazingUrl });
-      if (!walk) setStartGrazing(true);
+      url = URL.createObjectURL(blob);
+      video.src = url;
+      updatePlayback();
     }).catch(() => {});
 
     return () => {
       active = false;
-      urls.forEach((url) => URL.revokeObjectURL(url));
-      if (timer.current !== null) window.clearTimeout(timer.current);
+      visibility.disconnect();
+      video.removeEventListener("playing", onPlaying);
+      video.removeEventListener("pause", onPause);
+      video.removeEventListener("ended", onEnded);
+      cancelFrame?.();
+      video.pause();
+      if (url) {
+        video.removeAttribute("src");
+        video.load();
+        URL.revokeObjectURL(url);
+      }
     };
   }, []);
 
   return (
-    <div className="hero-actors" data-phase={phase}>
-      <ActorsPose />
-      {sources?.entrance && phase !== "grazing" && (
-        <Image
-          className="hero-actors-entrance"
-          src={sources.entrance}
-          alt=""
-          fill
-          unoptimized
-          loading="eager"
-          onLoad={() => {
-            if (timer.current !== null) return;
-            setPhase("entrance");
-            timer.current = window.setTimeout(() => setStartGrazing(true), WALK_DURATION);
-          }}
-          onError={() => setStartGrazing(true)}
-        />
-      )}
-      {sources && startGrazing && (
-        <Image
-          className="hero-actors-grazing"
-          src={sources.grazing}
-          alt=""
-          fill
-          unoptimized
-          loading="eager"
-          onLoad={() => setPhase("grazing")}
-        />
-      )}
+    <>
+      {!painted && <Image src={GARDEN_POSTER} alt="" fill unoptimized loading="eager" />}
+      <canvas ref={canvasRef} width={FRAME_WIDTH} height={FRAME_HEIGHT} aria-hidden="true" />
+      <video ref={videoRef} muted playsInline preload="none" aria-hidden="true" />
+    </>
+  );
+}
+
+function IndoorGarden() {
+  const play = useSiteReady();
+  const reduced = useReducedMotion();
+  return (
+    <div className="hero-garden">
+      {play && reduced === false
+        ? <GardenVideo />
+        : <Image src={GARDEN_POSE} alt="" fill unoptimized loading="eager" />}
     </div>
   );
 }
 
-/** The PNG, cows, and animation crop all use the 1672 × 941 artwork as their coordinate space. */
 export function HeroStage() {
-  const reduced = useReducedMotion();
-  const ready = useSiteReady();
-
   return (
     <>
       <div className="hero-sky" aria-hidden="true" />
@@ -114,9 +178,7 @@ export function HeroStage() {
           <Image src="/hero/cow-hillside-standing.webp" alt="" fill unoptimized loading="eager" />
         </div>
 
-        {ready && reduced === false ? <AnimatedActors /> : (
-          <div className="hero-actors" data-phase="settled"><ActorsPose /></div>
-        )}
+        <IndoorGarden />
       </div>
 
       <LandscapeLayers foreground />

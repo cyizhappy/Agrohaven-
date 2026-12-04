@@ -3,18 +3,17 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { FEATURES } from "./features-data";
+import { GARDEN_SENSOR } from "./landing-media";
 import { PhoneScreen } from "./phone-screen";
 
 const N = FEATURES.length;
-const OPENING_FEATURE = Math.max(0, FEATURES.findIndex((feature) => feature.title === "Lighting"));
+const OPENING_FEATURE = Math.max(0, FEATURES.findIndex((feature) => feature.title === "Water Tank"));
 const K = 95; // spring stiffness
 const C = 2 * Math.sqrt(K); // critically damped, no overshoot
 const ACTIVE_SCALE = 1.06; // the active phone is slightly larger…
 const SIDE_SCALE = 0.84; // …its neighbours a little smaller…
 const SIDE_LIFT = 14; // …and set a little farther back
 const FLOOR = 40; // open space below the phones (px), so they feel grounded
-const DEMO_VISIBILITY = 0.55;
-const DEMO_DELAY_MS = 1100;
 
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
@@ -29,8 +28,7 @@ type Api = { go: (i: number) => void; step: (d: number) => void };
  * it glides to the centre and stays active until the visitor navigates again. Numbered pins on the
  * active screen link to the panel rows: hover a row to light its pin, tap a pin to find its row.
  *
- * The showcase advances once when it comes into view. Clicks, arrows, ticks, keys and swipes
- * select previews while vertical scrolling remains with the page.
+ * Clicks, arrows, ticks, keys and swipes select previews while vertical scrolling remains with the page.
  */
 export function FeatureRunway() {
   const [index, setIndex] = useState(OPENING_FEATURE);
@@ -62,13 +60,14 @@ export function FeatureRunway() {
     /* ---------- layout: phone size and the gap between devices ---------- */
     const measure = () => {
       const r = stage.getBoundingClientRect();
+      const phoneWidthRatio = 9 / 19.5;
+      const maxHeight = clamp((r.width - 44) / (phoneWidthRatio * ACTIVE_SCALE), 300, 600);
       const ph = Math.round(
-        clamp((r.height - FLOOR - 16) / ACTIVE_SCALE, 300, 600),
+        clamp((r.height - FLOOR - 16) / ACTIVE_SCALE, 300, maxHeight),
       );
       stage.style.setProperty("--ph", `${ph}px`);
-      pw = (ph * 9) / 19.5;
+      pw = ph * phoneWidthRatio;
       single = r.width < 700;
-      // visible gap between device edges: 72–112px on wide screens
       const gap = single ? 56 : clamp(r.width * 0.06, 72, 112);
       spacing = (pw * ACTIVE_SCALE) / 2 + gap + (pw * SIDE_SCALE) / 2;
       root.dataset.single = String(single);
@@ -171,7 +170,6 @@ export function FeatureRunway() {
 
     /* ---------- navigation ---------- */
     const go = (i: number) => {
-      cancelDemo();
       i = clamp(i, 0, N - 1);
       wobbleFor = i;
       target = i;
@@ -179,23 +177,6 @@ export function FeatureRunway() {
       kick();
     };
     api.current = { go, step: (dir) => go(shown + dir) };
-
-    /* ---------- one introduction while the phones are visible ---------- */
-    let demoPending = true;
-    let demoTimer = 0;
-    const demoObserver = new IntersectionObserver(([entry]) => {
-      window.clearTimeout(demoTimer);
-      if (!demoPending || reduced.matches || entry.intersectionRatio < DEMO_VISIBILITY) return;
-
-      demoTimer = window.setTimeout(() => {
-        if (!reduced.matches && !document.hidden) go(OPENING_FEATURE + 1);
-      }, DEMO_DELAY_MS);
-    }, { threshold: DEMO_VISIBILITY });
-    const cancelDemo = () => {
-      demoPending = false;
-      window.clearTimeout(demoTimer);
-      demoObserver.disconnect();
-    };
 
     /* ---------- scroll: mist at the showcase entrance ---------- */
     let sraf = 0;
@@ -247,7 +228,6 @@ export function FeatureRunway() {
           return;
         }
         if (Math.abs(dx) <= 8 || Math.abs(dx) <= 1.2 * Math.abs(dy)) return;
-        cancelDemo();
         d.on = dragging = true;
         root.classList.add("is-dragging");
         stage.setPointerCapture(e.pointerId);
@@ -313,8 +293,6 @@ export function FeatureRunway() {
     settle(true);
     onScrollFrame();
     ro.observe(stage);
-    if (!reduced.matches) demoObserver.observe(stage);
-    root.addEventListener("focusin", cancelDemo);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     stage.addEventListener("pointerdown", down);
@@ -327,9 +305,7 @@ export function FeatureRunway() {
     return () => {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(sraf);
-      cancelDemo();
       ro.disconnect();
-      root.removeEventListener("focusin", cancelDemo);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       stage.removeEventListener("pointerdown", down);
@@ -382,9 +358,9 @@ export function FeatureRunway() {
           <div className="rw-left">
             <header className="rw-head">
               <p className="rw-kicker">How it works</p>
-              <h2 id="rw-title">See it in the app.</h2>
+              <h2 id="rw-title">From tower to phone.</h2>
               <p className="rw-sub">
-                Swipe or use the arrows to explore twelve features. Tap a pin to see the detail.
+                See what your aeroponic tower measures and what you can control from your phone.
               </p>
             </header>
 
@@ -503,11 +479,11 @@ export function FeatureRunway() {
               className="rw-panel-mascot"
               src="/mascot/lean.webp"
               alt=""
-              width={360}
-              height={353}
+              width={106}
+              height={104}
               sizes="106px"
             />
-            <div className="rw-panel">
+            <div id="rw-feature-panel" className="rw-panel">
               <div className="rw-panel-head">
                 <h3>In this feature</h3>
                 <span key={index} className="rw-label">
@@ -515,6 +491,21 @@ export function FeatureRunway() {
                 </span>
               </div>
               <div key={index} className="rw-panel-body" aria-live="polite">
+                {f.connection && (
+                  <div className="rw-connection">
+                    <div className="rw-connection-art" aria-hidden="true">
+                      <Image src={`/mascot/connected-${f.connection.art}.webp`} alt="" width={66} height={74} unoptimized />
+                      <span className="rw-connection-board">
+                        <Image src={GARDEN_SENSOR} alt="" width={25} height={25} unoptimized />
+                      </span>
+                    </div>
+                    <div>
+                      <p className="rw-connection-label">IoT hardware</p>
+                      <h4>{f.connection.hardware}</h4>
+                      <p>{f.connection.explanation}</p>
+                    </div>
+                  </div>
+                )}
                 <div className="rw-feature">
                   <span className="rw-label">{pad(index)}</span>
                   <p className="rw-feature-name">{f.heading}</p>

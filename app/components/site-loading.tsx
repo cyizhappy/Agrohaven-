@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useSyncExternalStore } from "react";
-import { CONTACT_VIDEO, HERO_CLIPS, loadLandingMedia } from "./landing-media";
+import { CONTACT_VIDEO, GARDEN_VIDEO, loadLandingMedia } from "./landing-media";
 
 const READY_EVENT = "agrohaven:ready";
 
@@ -38,8 +38,13 @@ export function SiteLoading() {
 
     const firstFrame = window.requestAnimationFrame(() => {
       const images = [...content.querySelectorAll("img")].map((image) => {
-        image.loading = "eager";
-        return image.decode();
+        if (image.loading !== "lazy") return image.decode();
+        // Warm lazy images without changing attributes React expects during hydration.
+        const preload = new window.Image();
+        preload.sizes = image.sizes;
+        preload.srcset = image.srcset;
+        preload.src = image.src;
+        return preload.decode();
       });
       const belowFoldMedia = [
         "/mascot/lean.webp", "/mascot/wave.webp", "/mascot/point.webp",
@@ -50,7 +55,7 @@ export function SiteLoading() {
         return image.decode();
       });
       const motion = window.matchMedia("(prefers-reduced-motion: no-preference)").matches
-        ? [...Object.values(HERO_CLIPS), CONTACT_VIDEO].map(loadLandingMedia)
+        ? [GARDEN_VIDEO, CONTACT_VIDEO].map(loadLandingMedia)
         : [];
 
       void Promise.allSettled([...images, ...belowFoldMedia, ...motion, document.fonts.ready]).then(reveal);

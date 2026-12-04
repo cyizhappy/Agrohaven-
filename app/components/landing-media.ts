@@ -1,7 +1,5 @@
-export const HERO_CLIPS = {
-  entrance: "/hero/farm-entrance-transparent.webp",
-  grazing: "/hero/farm-grazing-transparent.webp",
-};
+export const GARDEN_SENSOR = "/hero/garden-sensor.webp";
+export const GARDEN_VIDEO = "/hero/garden-watering-cycle.mp4";
 
 export const CONTACT_VIDEO = "/hero/contact-farmer-entrance.webm";
 
