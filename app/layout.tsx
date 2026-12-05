@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { SiteLoading } from "./components/site-loading";
 import "./globals.css";
 
 const barlow = localFont({
@@ -29,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 // Apply the saved theme and show the loading screen before the first paint.
-const bootstrap = `(function(){var root=document.documentElement;try{if(localStorage.getItem("theme")==="dark")root.dataset.theme="dark"}catch(e){}root.dataset.siteLoading="true";setTimeout(function(){if(root.hasAttribute("data-site-loading")){root.removeAttribute("data-site-loading");window.dispatchEvent(new Event("agrohaven:ready"));}},25000)})()`;
+const bootstrap = `(function(){var root=document.documentElement;var locale=location.pathname.split("/")[1];if(locale==="fr"||locale==="rw")root.lang=locale;try{if(localStorage.getItem("theme")==="dark")root.dataset.theme="dark"}catch(e){}if(!/^\\/(?:fr|rw)?\\/?$/.test(location.pathname))return;root.dataset.siteLoading="true";setTimeout(function(){if(root.hasAttribute("data-site-loading")){root.removeAttribute("data-site-loading");window.dispatchEvent(new Event("agrohaven:ready"));}},25000)})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -37,10 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootstrap }} />
       </head>
-      <body>
-        <SiteLoading />
-        <div id="site-content">{children}</div>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

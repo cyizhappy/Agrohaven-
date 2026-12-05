@@ -1,13 +1,28 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { GARDEN_VIDEO, loadLandingMedia } from "./landing-media";
 import { useSiteReady } from "./site-loading";
 import { useReducedMotion } from "./theme";
 
-const LANDSCAPE = "/Distant%20paper-clay%20mountain%20terraces.png";
-const MOONLIT_LANDSCAPE = "/hero/farm-moonlit.png";
+const LANDSCAPE = {
+  day: "/hero/hero-landscape-light.webp",
+  night: "/hero/hero-landscape-dark.webp",
+};
+// Pair the cropped artwork with its frame so they update together in the dev preview.
+const LANDSCAPE_FRAME: CSSProperties = {
+  position: "absolute",
+  top: "41.65%",
+  left: "34%",
+  width: "55.3%",
+  aspectRatio: "1900 / 397",
+  isolation: "isolate",
+};
+const FOREGROUND = {
+  day: "/Distant%20paper-clay%20mountain%20terraces.png",
+  night: "/hero/farm-moonlit.png",
+};
 const GARDEN_POSE = "/hero/garden-watering-still.webp";
 const GARDEN_POSTER = "/hero/garden-watering-poster.webp";
 const FRAME_WIDTH = 780;
@@ -17,10 +32,17 @@ const WATERING_LOOP_START = 61 / 24;
 const WATERING_REPEATS = 5;
 
 function LandscapeLayers({ foreground = false }: { foreground?: boolean }) {
+  const artwork = foreground ? FOREGROUND : LANDSCAPE;
+  const fetchPriority = foreground ? "auto" : "high";
+
   return (
-    <div className={foreground ? "hero-foreground" : "hero-terrain"} aria-hidden="true">
-      <Image className="hero-landscape-day" src={LANDSCAPE} alt="" fill unoptimized loading="eager" fetchPriority="high" />
-      <Image className="hero-landscape-night" src={MOONLIT_LANDSCAPE} alt="" fill unoptimized loading="eager" fetchPriority="high" />
+    <div
+      className={foreground ? "hero-foreground" : "hero-landscape-frame"}
+      style={foreground ? undefined : LANDSCAPE_FRAME}
+      aria-hidden="true"
+    >
+      <Image className="hero-landscape-day" src={artwork.day} alt="" fill unoptimized loading="eager" fetchPriority={fetchPriority} />
+      <Image className="hero-landscape-night" src={artwork.night} alt="" fill unoptimized loading="eager" fetchPriority={fetchPriority} />
     </div>
   );
 }
@@ -170,14 +192,6 @@ export function HeroStage() {
           <Image src="/hero/ivory-moon.webp" alt="" fill unoptimized loading="eager" fetchPriority="high" />
         </div>
         <LandscapeLayers />
-
-        <div className="hero-cow hero-cow--grazing">
-          <Image src="/hero/cow-hillside-grazing.webp" alt="" fill unoptimized loading="eager" />
-        </div>
-        <div className="hero-cow hero-cow--standing">
-          <Image src="/hero/cow-hillside-standing.webp" alt="" fill unoptimized loading="eager" />
-        </div>
-
         <IndoorGarden />
       </div>
 

@@ -1,17 +1,22 @@
 import type { PinTarget, Screen } from "./features-data";
+import { translateFeature } from "../content/feature-translations";
+import { translate, type Locale } from "../content/translations";
 
 // A placeholder app screen, drawn in HTML so it stays sharp and readable at any phone size.
 // Sizes are in em; the phone sets its font-size from its own height. Pinned elements carry a
 // numbered pin that links to the matching row in the side panel.
 export function PhoneScreen({
   screen,
+  locale,
   hot = null,
   onPin,
 }: {
   screen: Screen;
+  locale: Locale;
   hot?: number | null;
   onPin?: (n: number) => void;
 }) {
+  const featureText = (text: string) => translateFeature(locale, text);
   const pinOf = (t: PinTarget) => screen.pins.indexOf(t); // -1 when not pinned
   const cls = (base: string, n: number) =>
     [base, n >= 0 && "is-spot", n >= 0 && n === hot && "is-hot"]
@@ -22,7 +27,7 @@ export function PhoneScreen({
       <button
         type="button"
         className="ps-pin"
-        aria-label={`Point ${n + 1}`}
+        aria-label={translate(locale, "Point {number}", { number: n + 1 })}
         onClick={() => onPin(n)}
       >
         {n + 1}
@@ -41,10 +46,10 @@ export function PhoneScreen({
     <div className="ps has-spot">
       <div className="ps-status">
         <span>9:41</span>
-        <span className="ps-tag">Preview</span>
+        <span className="ps-tag">{translate(locale, "Preview")}</span>
       </div>
       <p className="ps-kicker">AgroHaven</p>
-      <p className="ps-title">{screen.name}</p>
+      <p className="ps-title">{featureText(screen.name)}</p>
 
       {screen.gauge && (
         <div
@@ -55,7 +60,7 @@ export function PhoneScreen({
           style={{ "--v": screen.gauge.value } as React.CSSProperties}
         >
           <b>{screen.gauge.value}%</b>
-          <span>{screen.gauge.label}</span>
+          <span>{featureText(screen.gauge.label)}</span>
           {pin(gaugePin)}
         </div>
       )}
@@ -83,14 +88,14 @@ export function PhoneScreen({
               />
             )}
             <span className="ps-main">
-              <b>{r.label}</b>
-              {r.detail && <small>{r.detail}</small>}
+              <b>{featureText(r.label)}</b>
+              {r.detail && <small>{featureText(r.detail)}</small>}
             </span>
             {r.pill && (
-              <em className={`ps-pill tone-${r.tone ?? "muted"}`}>{r.pill}</em>
+              <em className={`ps-pill tone-${r.tone ?? "muted"}`}>{featureText(r.pill)}</em>
             )}
-            {r.value && <span className="ps-value">{r.value}</span>}
-            {r.toggle && <span className="ps-toggle" aria-label="On" />}
+            {r.value && <span className="ps-value">{featureText(r.value)}</span>}
+            {r.toggle && <span className="ps-toggle" aria-label={translate(locale, "On")} />}
             {pin(pinOf(i))}
           </li>
         ))}
@@ -98,7 +103,7 @@ export function PhoneScreen({
 
       {screen.tank != null && (
         <div className={cls("ps-tank", tankPin)}>
-          <span>Water tank</span>
+          <span>{featureText("Water tank")}</span>
           <b>{screen.tank}%</b>
           <i aria-hidden="true">
             <i style={{ width: `${screen.tank}%` }} />
@@ -107,7 +112,7 @@ export function PhoneScreen({
         </div>
       )}
 
-      <p className="ps-note">Sample data</p>
+      <p className="ps-note">{translate(locale, "Sample data")}</p>
       <div className="ps-nav" aria-hidden="true">
         <i className="is-on" />
         <i />

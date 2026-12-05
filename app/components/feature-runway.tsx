@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { translate, type Locale } from "../content/translations";
+import { translateFeature } from "../content/feature-translations";
 import { FEATURES } from "./features-data";
 import { GARDEN_SENSOR } from "./landing-media";
 import { PhoneScreen } from "./phone-screen";
@@ -30,7 +32,9 @@ type Api = { go: (i: number) => void; step: (d: number) => void };
  *
  * Clicks, arrows, ticks, keys and swipes select previews while vertical scrolling remains with the page.
  */
-export function FeatureRunway() {
+export function FeatureRunway({ locale }: { locale: Locale }) {
+  const t = (text: string, values?: Record<string, string | number>) => translate(locale, text, values);
+  const featureText = (text: string) => translateFeature(locale, text);
   const [index, setIndex] = useState(OPENING_FEATURE);
   const [hot, setHot] = useState<{ i: number; n: number } | null>(null);
 
@@ -328,7 +332,7 @@ export function FeatureRunway() {
   const ask = () => {
     window.dispatchEvent(
       new CustomEvent("agrohaven:ask", {
-        detail: { subject: `A question about ${f.title} in the AgroHaven app` },
+        detail: { subject: t("A question about {title} in the AgroHaven app", { title: featureText(f.title) }) },
       }),
     );
     document
@@ -357,10 +361,10 @@ export function FeatureRunway() {
         <div className="rw-grid">
           <div className="rw-left">
             <header className="rw-head">
-              <p className="rw-kicker">How it works</p>
-              <h2 id="rw-title">From tower to phone.</h2>
+              <p className="rw-kicker">{t("How it works")}</p>
+              <h2 id="rw-title">{t("From tower to phone.")}</h2>
               <p className="rw-sub">
-                See what your aeroponic tower measures and what you can control from your phone.
+                {t("See what your aeroponic tower measures and what you can control from your phone.")}
               </p>
             </header>
 
@@ -370,8 +374,8 @@ export function FeatureRunway() {
               className="rw-stage"
               tabIndex={0}
               role="region"
-              aria-roledescription="carousel"
-              aria-label="AgroHaven app features — use the arrow keys or swipe to change feature"
+              aria-roledescription={t("carousel")}
+              aria-label={t("AgroHaven app features — use the arrow keys or swipe to change feature")}
             >
               {FEATURES.map((feat, a) => (
                 <div
@@ -387,6 +391,7 @@ export function FeatureRunway() {
                     <span className="rw-btn rw-btn-3" />
                     <div className="rw-glass">
                       <PhoneScreen
+                        locale={locale}
                         screen={feat.screen}
                         hot={a === index ? hotN : null}
                         onPin={a === index ? pinClicked : undefined}
@@ -398,7 +403,7 @@ export function FeatureRunway() {
                       type="button"
                       className="rw-hit"
                       tabIndex={Math.abs(a - index) === 1 ? 0 : -1}
-                      aria-label={`Show ${feat.title}`}
+                      aria-label={t("Show {title}", { title: featureText(feat.title) })}
                       onClick={() => api.current?.go(a)}
                     />
                   )}
@@ -410,7 +415,7 @@ export function FeatureRunway() {
               <button
                 type="button"
                 className="rw-icon rw-prev"
-                aria-label="Previous feature"
+                aria-label={t("Previous feature")}
                 disabled={index === 0}
                 onClick={() => api.current?.step(-1)}
               >
@@ -435,13 +440,13 @@ export function FeatureRunway() {
                     type="button"
                     className={`rw-tick${i < index ? " is-past" : ""}`}
                     aria-current={i === index}
-                    aria-label={`Feature ${i + 1}: ${feat.title}`}
+                    aria-label={t("Feature {number}: {title}", { number: i + 1, title: featureText(feat.title) })}
                     onClick={() => api.current?.go(i)}
                   >
                     <span className="rw-tick-bar" />
                     <span className="rw-tick-label">
                       {pad(i)}
-                      <span className="rw-tick-name">{"  " + feat.title}</span>
+                      <span className="rw-tick-name">{"  " + featureText(feat.title)}</span>
                     </span>
                   </button>
                 ))}
@@ -449,7 +454,7 @@ export function FeatureRunway() {
               <button
                 type="button"
                 className="rw-icon rw-next"
-                aria-label="Next feature"
+                aria-label={t("Next feature")}
                 disabled={index === N - 1}
                 onClick={() => api.current?.step(1)}
               >
@@ -473,7 +478,7 @@ export function FeatureRunway() {
           {/* side panel: what's in this feature, linked to the numbered pins on the phone */}
           <aside
             className="rw-panel-stack"
-            aria-label={`In this feature: ${f.title}`}
+            aria-label={`${t("In this feature")}: ${featureText(f.title)}`}
           >
             <Image
               className="rw-panel-mascot"
@@ -485,9 +490,9 @@ export function FeatureRunway() {
             />
             <div id="rw-feature-panel" className="rw-panel">
               <div className="rw-panel-head">
-                <h3>In this feature</h3>
+                <h3>{t("In this feature")}</h3>
                 <span key={index} className="rw-label">
-                  {f.sections.length} things
+                  {t("{count} things", { count: f.sections.length })}
                 </span>
               </div>
               <div key={index} className="rw-panel-body" aria-live="polite">
@@ -500,16 +505,16 @@ export function FeatureRunway() {
                       </span>
                     </div>
                     <div>
-                      <p className="rw-connection-label">IoT hardware</p>
-                      <h4>{f.connection.hardware}</h4>
-                      <p>{f.connection.explanation}</p>
+                      <p className="rw-connection-label">{t("IoT hardware")}</p>
+                      <h4>{featureText(f.connection.hardware)}</h4>
+                      <p>{featureText(f.connection.explanation)}</p>
                     </div>
                   </div>
                 )}
                 <div className="rw-feature">
                   <span className="rw-label">{pad(index)}</span>
-                  <p className="rw-feature-name">{f.heading}</p>
-                  <p className="rw-feature-sub">{f.summary}</p>
+                  <p className="rw-feature-name">{featureText(f.heading)}</p>
+                  <p className="rw-feature-sub">{featureText(f.summary)}</p>
                 </div>
                 <ul className="rw-items">
                   {f.sections.map(([title, text], n) => {
@@ -538,17 +543,17 @@ export function FeatureRunway() {
                         </span>
                         <span className="rw-info">
                           <span className="rw-type">
-                            {f.title} · Point {n + 1}
+                            {featureText(f.title)} · {t("Point {number}", { number: n + 1 })}
                           </span>
-                          <span className="rw-name">{title}</span>
-                          <span className="rw-desc">{text}</span>
+                          <span className="rw-name">{featureText(title)}</span>
+                          <span className="rw-desc">{featureText(text)}</span>
                         </span>
                         <button
                           type="button"
                           className="rw-add"
                           aria-expanded={openN === n}
                           aria-controls={`rw-more-${index}-${n}`}
-                          aria-label={`${openN === n ? "Hide" : "Show"} how to use ${title}`}
+                          aria-label={t(openN === n ? "Hide how to use {title}" : "Show how to use {title}", { title: featureText(title) })}
                           onClick={() => {
                             setOpen(openN === n ? null : { i: index, n });
                             setHot({ i: index, n });
@@ -572,7 +577,7 @@ export function FeatureRunway() {
                           id={`rw-more-${index}-${n}`}
                           hidden={openN !== n}
                         >
-                          <b>In the app:</b> {f.actions[n] ?? f.actions[0]}
+                          <b>{t("In the app:")}</b> {featureText(f.actions[n] ?? f.actions[0])}
                         </p>
                       </li>
                     );
@@ -583,15 +588,15 @@ export function FeatureRunway() {
                 <div className="rw-bundle-row">
                   <span className="rw-bundle-copy">
                     <span className="rw-bundle-title">
-                      Curious about {f.title}?
+                      {t("Curious about {title}?", { title: featureText(f.title) })}
                     </span>
                     <span className="rw-bundle-note">
-                      Ask how it works with your tower and space.
+                      {t("Ask how it works with your tower and space.")}
                     </span>
                   </span>
                 </div>
                 <button type="button" className="rw-cta" onClick={ask}>
-                  <span>Ask about {f.title}</span>
+                  <span>{t("Ask about {title}", { title: featureText(f.title) })}</span>
                   <svg
                     width="22"
                     height="12"
@@ -607,8 +612,7 @@ export function FeatureRunway() {
                   </svg>
                 </button>
                 <p className="rw-note">
-                  Screens show sample data. The app for iOS and Android is coming
-                  soon.
+                  {t("Screens show sample data. The app for iOS and Android is coming soon.")}
                 </p>
               </div>
             </div>

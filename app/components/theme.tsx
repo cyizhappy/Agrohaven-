@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { translate, type Locale } from "../content/translations";
 
 export type Theme = "light" | "dark";
 
@@ -45,7 +46,7 @@ export function useReducedMotion(): boolean | null {
   return useSyncExternalStore(subscribeMotion, () => window.matchMedia(reducedQuery).matches, () => null);
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ locale }: { locale: Locale }) {
   const theme = useTheme();
   const next: Theme = theme === "dark" ? "light" : "dark";
   return (
@@ -53,7 +54,7 @@ export function ThemeToggle() {
       type="button"
       className="theme-toggle"
       onClick={() => applyTheme(read() === "dark" ? "light" : "dark")}
-      aria-label={theme ? `Switch to ${next} mode` : "Switch theme"}
+      aria-label={translate(locale, theme ? `Switch to ${next} mode` : "Switch theme")}
     >
       {/* which icon shows is decided by CSS from data-theme, so there's no flash before hydration */}
       <svg className="i-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true">

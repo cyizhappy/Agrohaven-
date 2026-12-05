@@ -178,6 +178,57 @@ a {
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
+.language-switch {
+  position: relative;
+}
+.language-switch summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  gap: 5px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  list-style: none;
+}
+.language-switch summary::-webkit-details-marker { display: none; }
+.language-switch summary::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: translateY(-1px) rotate(45deg);
+}
+.language-switch summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.language-switch ul {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto auto;
+  min-width: max-content;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  text-shadow: none;
+  box-shadow: 0 8px 24px #0002;
+}
+.language-switch li a {
+  display: block;
+  padding: 8px;
+  border-radius: 4px;
+}
+.language-switch li a[aria-current="page"] {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+}
 .site-nav .theme-toggle {
   position: absolute;
   left: calc(100% + 14px);
@@ -217,6 +268,35 @@ a {
   }
   .brand img {
     width: 23px;
+  }
+}
+@media (max-width: 520px) {
+  .site-nav nav {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: clamp(6px, 2vw, 10px);
+  }
+  .site-nav nav > a {
+    min-width: 0;
+    max-width: 9ch;
+    white-space: normal;
+  }
+  .site-nav .language-switch,
+  .site-nav .theme-toggle {
+    flex: none;
+  }
+  .language-switch summary {
+    min-height: 29px;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 340px) {
+  .site-nav nav {
+    gap: 5px;
+  }
+  .site-nav nav > a {
+    max-width: 8ch;
+    font-size: 10px;
   }
 }
 .theme-toggle {
@@ -319,6 +399,8 @@ a {
   transform: scaleX(1.06);
   transform-origin: left;
 }
+#site-content:lang(fr) .hero h1 { font-size: 5.3cqw; }
+#site-content:lang(rw) .hero h1 { font-size: 6.6cqw; }
 .hero-lede,
 .hero-stores {
   position: relative;
@@ -328,6 +410,12 @@ a {
   margin: 1.55cqw 0 0;
   --hero-day-ink: #191c14;
   font: italic clamp(14px, 1.05cqw, 24px) / 1.36 var(--font);
+}
+@media (min-width: 900px) {
+  #site-content:is(:lang(fr), :lang(rw)) .hero-lede {
+    max-width: min(28ch, 17.5cqw);
+  }
+  #site-content:is(:lang(fr), :lang(rw)) .hero-lede br { display: none; }
 }
 .hero-stores {
   display: flex;
@@ -432,22 +520,11 @@ a {
 .hero-stars i:nth-child(3) { left: 82%; top: 25.5%; opacity: 0.6; }
 .hero-stars i:nth-child(4) { left: 77.8%; top: 38%; opacity: 0.8; }
 
-.hero-terrain {
-  position: absolute;
-  top: 2.45%;
-  left: -1.15%;
-  width: 96.5%;
-  height: 95.3%;
-  clip-path: inset(0 0 20% 0);
-}
 .hero-foreground {
   top: auto;
   aspect-ratio: 1672 / 941;
   clip-path: inset(88% 0 0);
   mask-image: linear-gradient(#000 96%, transparent);
-}
-.hero-terrain,
-.hero-foreground {
   /* Add the two premultiplied images within one group to keep their shared alpha. */
   isolation: isolate;
 }
@@ -458,37 +535,11 @@ a {
   mix-blend-mode: plus-lighter;
   opacity: var(--hero-night);
 }
-.hero-cow,
 .hero-garden {
   filter:
     brightness(calc(1 - var(--hero-night) * 0.19))
     saturate(calc(1 - var(--hero-night) * 0.14))
     hue-rotate(calc(var(--hero-night) * 7deg));
-}
-.hero-cow {
-  position: absolute;
-  translate: -50% -100%;
-}
-.hero-cow::before {
-  content: "";
-  position: absolute;
-  inset: auto 3% -8%;
-  height: 19%;
-  background: radial-gradient(ellipse, rgb(54 45 20 / 0.38), transparent 72%);
-}
-.hero-cow--grazing {
-  left: 68.57%;
-  top: 59.65%;
-  width: 3.03%;
-  aspect-ratio: 100 / 64;
-}
-.hero-cow--standing {
-  left: 82.53%;
-  top: 59%;
-  width: 3.22%;
-  aspect-ratio: 108 / 74;
-}
-.hero-garden {
   position: absolute;
   /* Match the original walk cycle's 390 × 128 crop on the desktop canvas. */
   left: 36.48%;
@@ -528,6 +579,8 @@ a {
     line-height: 0.78;
     transform: scaleX(0.77);
   }
+  #site-content:lang(fr) .hero h1 { font-size: clamp(30px, 9.4cqw, 79px); }
+  #site-content:lang(rw) .hero h1 { font-size: clamp(35px, 11.6cqw, 92px); }
   .hero-lede {
     max-width: 30ch;
     margin-top: 4.5cqw;
@@ -1827,7 +1880,13 @@ button.ps-pin:focus-visible {
 .faq-icon::after { rotate: 90deg; }
 .faq-list details[open] .faq-icon::after { opacity: 0; }
 
-.testimonials { align-items: center; }
+.testimonials {
+  --testimonials-grower-width: clamp(132px, 13.5vw, 190px);
+  /* The illustrated forearm rests on the card's top edge. */
+  --testimonials-grower-rise: calc(var(--testimonials-grower-width) * 0.53);
+  align-items: center;
+  padding-block-start: max(clamp(36px, 4.5vw, 72px), var(--testimonials-grower-rise) + 16px);
+}
 .testimonials-invite,
 .contact-form {
   min-width: 0;
@@ -1835,6 +1894,20 @@ button.ps-pin:focus-visible {
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--card);
+}
+.testimonials-invite {
+  --testimonials-grower-inset: clamp(9px, 1vw, 16px);
+  position: relative;
+  padding-inline-end: calc(var(--testimonials-grower-width) + var(--testimonials-grower-inset) + 12px);
+}
+.testimonials-mascot {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--testimonials-grower-rise));
+  inset-inline-end: var(--testimonials-grower-inset);
+  width: var(--testimonials-grower-width);
+  height: auto;
+  mask-image: linear-gradient(#000 81%, transparent);
+  pointer-events: none;
 }
 .testimonials-invite h3 {
   margin: 0;
@@ -1916,6 +1989,10 @@ button.ps-pin:focus-visible {
   .support-section {
     width: 85%;
     grid-template-columns: minmax(0, 1fr);
+  }
+  .testimonials {
+    --testimonials-grower-width: clamp(98px, 30vw, 128px);
+    padding-block-start: clamp(36px, 4.5vw, 72px);
   }
   .faq-art {
     width: min(58%, 220px);
@@ -2171,6 +2248,10 @@ button.ps-pin:focus-visible {
 .ask-banner--mini {
   width: 100%;
   margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 .ask-banner--mini .ask-banner-sign {
   gap: 1px;
@@ -2216,6 +2297,217 @@ button.ps-pin:focus-visible {
   outline-offset: 2px;
 }
 
+.ask-chat {
+  --chat-edge: clamp(12px, 2vw, 24px);
+  --chat-mascot-height: clamp(100px, 15vw, 122px);
+  /* The seat is at the top edge, with the boots in front of the header. */
+  --chat-mascot-rise: calc(var(--chat-mascot-height) * 0.64);
+  --chat-headroom: calc(var(--chat-mascot-rise) + 6px);
+  --chat-surface: #fbfcf8;
+  --chat-bubble: #edf2e9;
+  --chat-question: #dcefd9;
+  position: fixed;
+  inset: auto max(var(--chat-edge), env(safe-area-inset-right)) max(var(--chat-edge), env(safe-area-inset-bottom)) auto;
+  width: min(396px, calc(100% - var(--chat-edge) * 2));
+  height: min(516px, calc(100dvh - var(--chat-edge) * 2 - var(--chat-headroom)));
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font);
+  transform-origin: right bottom;
+}
+[data-theme="dark"] .ask-chat {
+  --chat-surface: #132622;
+  --chat-bubble: #233a33;
+  --chat-question: #31533d;
+}
+.ask-chat[data-entering][open] {
+  animation: ask-chat-unfold 420ms cubic-bezier(0.22, 0.72, 0.19, 1) both;
+}
+.ask-chat[data-entering][open] .ask-chat-panel {
+  animation: ask-chat-surface-in 420ms var(--ease) both;
+}
+.ask-chat[data-entering][open] :is(.ask-chat-header, .ask-chat-history, .ask-chat-footer, .ask-chat-mascot) {
+  animation: ask-chat-content-in 260ms 120ms var(--ease) both;
+}
+.ask-chat::backdrop {
+  background: rgb(7 21 15 / 0.28);
+}
+.ask-chat[data-entering][open]::backdrop {
+  animation: ask-chat-backdrop-in 360ms ease-out both;
+}
+@keyframes ask-chat-unfold {
+  from {
+    transform:
+      translate(var(--chat-start-x), var(--chat-start-y))
+      scale(var(--chat-start-scale-x), var(--chat-start-scale-y));
+  }
+  to { transform: none; }
+}
+@keyframes ask-chat-surface-in {
+  from { background-color: #f7f1df; }
+  to { background-color: var(--chat-surface); }
+}
+@keyframes ask-chat-content-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ask-chat-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.ask-chat-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--chat-surface);
+  box-shadow: 0 22px 64px rgb(8 22 14 / 0.25);
+}
+.ask-chat-mascot {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-end: clamp(48px, 14vw, 66px);
+  width: auto;
+  height: var(--chat-mascot-height);
+  translate: 0 calc(-1 * var(--chat-mascot-rise));
+  pointer-events: none;
+}
+.ask-chat-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.ask-chat-header h2 {
+  flex: 1;
+  margin: 0;
+  padding-inline-end: calc(var(--chat-mascot-height) * 0.45);
+  font: 700 clamp(20px, 5.5vw, 24px)/1.1 var(--font-heading);
+}
+.ask-chat-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font: 400 25px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.ask-chat-close:hover,
+.ask-chat-suggestions button:hover {
+  background: var(--chat-bubble);
+}
+.ask-chat-history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 14px;
+}
+.ask-chat-log,
+.ask-chat-turn {
+  display: grid;
+  gap: 10px;
+}
+.ask-chat-bubble {
+  width: fit-content;
+  max-width: 92%;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 13px 13px 13px 4px;
+  background: var(--chat-bubble);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.ask-chat-bubble--question {
+  justify-self: end;
+  border-radius: 13px 13px 4px 13px;
+  background: var(--chat-question);
+}
+.ask-chat-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+.ask-chat-suggestions button {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 11px/1.35 var(--font);
+  text-align: start;
+  cursor: pointer;
+}
+.ask-chat-footer {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--line);
+}
+.ask-chat-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+}
+.ask-chat-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--chat-surface);
+  color: var(--ink);
+  font-size: 16px;
+}
+.ask-chat-form input::placeholder {
+  color: var(--soft);
+}
+.ask-chat-form .btn {
+  padding: 8px 13px;
+  font-size: 13px;
+}
+.ask-chat-form .btn:disabled {
+  opacity: 0.55;
+  transform: none;
+  cursor: default;
+}
+.ask-chat a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ask-chat-contact {
+  justify-self: start;
+  font-size: 11px;
+}
+.ask-chat :is(button, input, a):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-chat[data-entering][open],
+  .ask-chat[data-entering][open] .ask-chat-panel,
+  .ask-chat[data-entering][open] :is(.ask-chat-header, .ask-chat-history, .ask-chat-footer, .ask-chat-mascot),
+  .ask-chat[data-entering][open]::backdrop { animation: none; }
+}
+
 /* ---------- footer ---------- */
 .scene-footer {
   --footer-night: 0;
@@ -2245,14 +2537,22 @@ button.ps-pin:focus-visible {
 .scene-footer::before {
   content: "";
   position: absolute;
-  z-index: -1;
+  z-index: 0;
   inset: 0 0 auto;
-  height: 15%;
+  height: clamp(96px, 11.5cqw, 220px);
   pointer-events: none;
-  background: linear-gradient(var(--hero-floor), transparent);
+  background: linear-gradient(
+    to bottom,
+    var(--hero-floor),
+    color-mix(in srgb, var(--hero-floor) 84%, transparent) 22%,
+    color-mix(in srgb, var(--hero-floor) 44%, transparent) 54%,
+    color-mix(in srgb, var(--hero-floor) 12%, transparent) 80%,
+    transparent
+  );
 }
 .footer-callout,
 .footer-row {
+  z-index: 1;
   width: calc(100% - 2 * var(--hero-copy-inset));
   margin-inline: auto;
 }
@@ -2321,7 +2621,6 @@ button.ps-pin:focus-visible {
   .footer-callout {
     position: relative;
     inset: auto;
-    z-index: 1;
   }
   .footer-callout h2 { font-size: clamp(38px, 8.5cqw, 70px); }
   .footer-art {

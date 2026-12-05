@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useSyncExternalStore } from "react";
+import { translate, type Locale } from "../content/translations";
 import { CONTACT_VIDEO, GARDEN_VIDEO, loadLandingMedia } from "./landing-media";
 
 const READY_EVENT = "agrohaven:ready";
@@ -19,7 +20,7 @@ export function useSiteReady() {
   return useSyncExternalStore(subscribe, isReady, () => false);
 }
 
-export function SiteLoading() {
+export function SiteLoading({ locale }: { locale: Locale }) {
   useEffect(() => {
     const content = document.getElementById("site-content");
     if (!content || isReady()) return;
@@ -69,11 +70,11 @@ export function SiteLoading() {
   }, []);
 
   return (
-    <div className="site-loading" role="status" aria-label="Loading AgroHaven">
+    <div className="site-loading" lang={locale} role="status" aria-label={translate(locale, "Loading AgroHaven")}>
       <div className="site-loading-content">
         <Image src="/mascot/leaf-mark.svg" alt="" width={54} height={54} unoptimized loading="eager" />
         <span>AgroHaven</span>
-        <small>Loading the garden…</small>
+        <small>{translate(locale, "Loading the garden…")}</small>
       </div>
     </div>
   );
