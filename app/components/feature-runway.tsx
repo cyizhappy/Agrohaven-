@@ -292,11 +292,17 @@ export function FeatureRunway({ locale }: { locale: Locale }) {
       measure();
       render();
     });
+    const arrival = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < 0.35) return;
+      stage.dataset.revealed = "";
+      arrival.disconnect();
+    }, { threshold: 0.35 });
     measure();
     render();
     settle(true);
     onScrollFrame();
     ro.observe(stage);
+    arrival.observe(stage);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     stage.addEventListener("pointerdown", down);
@@ -310,6 +316,7 @@ export function FeatureRunway({ locale }: { locale: Locale }) {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(sraf);
       ro.disconnect();
+      arrival.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       stage.removeEventListener("pointerdown", down);
@@ -411,6 +418,11 @@ export function FeatureRunway({ locale }: { locale: Locale }) {
               ))}
             </div>
 
+            <div className="rw-summary" aria-live="polite" aria-atomic="true">
+              <h3>{featureText(f.heading)}</h3>
+              <p>{featureText(f.summary)}</p>
+            </div>
+
             <div className="rw-controls">
               <button
                 type="button"
@@ -495,7 +507,7 @@ export function FeatureRunway({ locale }: { locale: Locale }) {
                   {t("{count} things", { count: f.sections.length })}
                 </span>
               </div>
-              <div key={index} className="rw-panel-body" aria-live="polite">
+              <div key={index} className="rw-panel-body">
                 {f.connection && (
                   <div className="rw-connection">
                     <div className="rw-connection-art" aria-hidden="true">
@@ -511,11 +523,6 @@ export function FeatureRunway({ locale }: { locale: Locale }) {
                     </div>
                   </div>
                 )}
-                <div className="rw-feature">
-                  <span className="rw-label">{pad(index)}</span>
-                  <p className="rw-feature-name">{featureText(f.heading)}</p>
-                  <p className="rw-feature-sub">{featureText(f.summary)}</p>
-                </div>
                 <ul className="rw-items">
                   {f.sections.map(([title, text], n) => {
                     const target = f.screen.pins[n];

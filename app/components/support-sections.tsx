@@ -4,11 +4,67 @@ import { translate, type Locale } from "../content/translations";
 import { AskForm, CONTACT_PHONE, CONTACT_PHONE_HREF } from "./ask-form";
 import { ContactFilm } from "./contact-film";
 
+const HARDWARE_STEPS = [
+  ["Measure the water", "A sensor inside the tower checks the tank level."],
+  ["Send the reading", "The embedded controller passes the reading to the app."],
+  ["Check from your phone", "See how much water is left and when to refill."],
+];
+
 export function SupportSections({ waitlistUrl, locale }: { waitlistUrl: string; locale: Locale }) {
   const t = (text: string) => translate(locale, text);
 
   return (
     <div className="support">
+      <section className="support-section hardware-showcase" id="hardware" aria-labelledby="hardware-title">
+        <div>
+          <p className="support-kicker">{t("IoT hardware")}</p>
+          <h2 id="hardware-title" className="support-title">{t("Meet the hardware.")}</h2>
+          <p className="support-lede">{t("AgroHaven uses sensors and an embedded controller to connect the aeroponic tower to your phone.")}</p>
+        </div>
+        <div className="hardware-detail">
+          <figure className="hardware-photo">
+            <Image
+              src="/hero/sensor-board-reference.webp"
+              alt={t("AgroHaven sensor board")}
+              width={62}
+              height={47}
+              unoptimized
+            />
+            <figcaption>{t("From the project presentation")}</figcaption>
+          </figure>
+          <ol className="hardware-flow">
+            {HARDWARE_STEPS.map(([title, description]) => (
+              <li key={title}>
+                <h3>{t(title)}</h3>
+                <p>{t(description)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="support-section walkthrough" id="walkthrough" aria-labelledby="walkthrough-title">
+        <div>
+          <p className="support-kicker">{t("How it works")}</p>
+          <h2 id="walkthrough-title" className="support-title">{t("The tower in action.")}</h2>
+          <p className="support-lede">{t("See how the tower, sensors and app work together.")}</p>
+        </div>
+        <figure className="walkthrough-frame">
+          <Image
+            className="walkthrough-poster"
+            src="/hero/grow-system.webp"
+            alt=""
+            width={270}
+            height={480}
+            unoptimized
+          />
+          <figcaption>
+            <span className="walkthrough-play" aria-hidden="true" />
+            {t("Video coming soon")}
+          </figcaption>
+        </figure>
+      </section>
+
       <section className="support-section faq" id="faq" aria-labelledby="faq-title">
         <div className="faq-intro">
           <p className="support-kicker">{t("Growing with AgroHaven")}</p>

@@ -128,7 +128,7 @@ export function AskForm({ locale }: { locale: Locale }) {
         <input
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
-          placeholder={t("Pick a topic above or write your own")}
+          placeholder={t("Choose or type a subject")}
         />
       </Field>
       <Field
