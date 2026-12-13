@@ -102,7 +102,7 @@ const messages: TranslationTable = {
   "Close": ["Fermer", "Funga"],
   "AgroHaven grower": ["Le jardinier d’AgroHaven", "Umuhinzi wa AgroHaven"],
   "Close chat": ["Fermer le chat", "Funga ikiganiro"],
-  "Hi, I’m the AgroHaven grower. Ask me about growing indoors, the app, or the waitlist.": ["Bonjour ! Je suis le jardinier d’AgroHaven. Demandez-moi comment cultiver en intérieur, utiliser l’application ou rejoindre la liste d’attente.", "Muraho! Ndi umuhinzi wa AgroHaven. Mbaza ibijyanye no guhinga mu nzu, porogaramu cyangwa urutonde rw’abategereje."],
+  "Ask me about crops, the app, or the waitlist.": ["Posez-moi vos questions sur les cultures, l’application ou la liste d’attente.", "Mbaza ibijyanye n’ibihingwa, porogaramu cyangwa urutonde rw’abategereje."],
   "Suggested questions": ["Questions suggérées", "Ibibazo ushobora kubaza"],
   "Conversation": ["Conversation", "Ikiganiro"],
   "Your question": ["Votre question", "Ikibazo cyawe"],

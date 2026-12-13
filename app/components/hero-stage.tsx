@@ -13,8 +13,8 @@ const LANDSCAPE = {
 // Pair the cropped artwork with its frame so they update together in the dev preview.
 const LANDSCAPE_FRAME: CSSProperties = {
   position: "absolute",
-  top: "41.65%",
-  left: "34%",
+  top: "var(--hero-art-top, 41.65%)",
+  left: "var(--hero-art-left, 34%)",
   width: "55.3%",
   aspectRatio: "1900 / 397",
   isolation: "isolate",

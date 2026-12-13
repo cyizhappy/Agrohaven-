@@ -9,6 +9,21 @@ import { SupportSections } from "./support-sections";
 import { ThemeToggle } from "./theme";
 
 const WAITLIST_URL = "https://agrohaven.vercel.app/waitlist";
+const LANGUAGE_FLAGS = { en: "gb", fr: "fr", rw: "rw" } satisfies Record<Locale, string>;
+
+function LanguageFlag({ locale }: { locale: Locale }) {
+  return (
+    <Image
+      className="language-flag"
+      src={`/flags/${LANGUAGE_FLAGS[locale]}.svg`}
+      alt=""
+      width={locale === "en" ? 20 : 18}
+      height={12}
+      unoptimized
+      loading="eager"
+    />
+  );
+}
 
 export function LandingPage({ locale }: { locale: Locale }) {
   const t = (text: string) => translate(locale, text);
@@ -26,12 +41,16 @@ export function LandingPage({ locale }: { locale: Locale }) {
               <a href="#how-it-works">{t("How it works")}</a>
               <a href="#ask-us-more">{t("Ask us more")}</a>
               <details className="language-switch">
-                <summary aria-label={`${t("Language")} · ${LANGUAGE_NAMES[locale]}`}>{locale.toUpperCase()}</summary>
+                <summary aria-label={`${t("Language")} · ${LANGUAGE_NAMES[locale]}`}>
+                  <LanguageFlag locale={locale} />
+                  <span>{locale.toUpperCase()}</span>
+                </summary>
                 <ul>
                   {LOCALES.map((language) => (
                     <li key={language}>
                       <a href={localePath(language)} hrefLang={language} lang={language} aria-current={locale === language ? "page" : undefined}>
-                        {LANGUAGE_NAMES[language]}
+                        <LanguageFlag locale={language} />
+                        <span>{LANGUAGE_NAMES[language]}</span>
                       </a>
                     </li>
                   ))}

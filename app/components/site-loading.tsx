@@ -49,7 +49,6 @@ export function SiteLoading({ locale }: { locale: Locale }) {
       });
       const belowFoldMedia = [
         "/mascot/lean.webp", "/mascot/wave.webp", "/mascot/point.webp",
-        "/ask/banner-peek.webp", "/ask/banner-wave.webp",
       ].map((src) => {
         const image = new window.Image();
         image.src = src;

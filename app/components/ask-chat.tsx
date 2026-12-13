@@ -20,7 +20,12 @@ export function AskChat({ locale, waitlistUrl, dialog }: {
 
   useEffect(() => {
     const panel = history.current;
-    if (panel && turns.length) panel.scrollTop = panel.scrollHeight;
+    if (!panel || !turns.length) return;
+    if (panel.scrollHeight > panel.clientHeight) {
+      panel.scrollTop = panel.scrollHeight;
+    } else {
+      panel.querySelector(".ask-chat-turn:last-child")?.scrollIntoView({ block: "nearest" });
+    }
   }, [turns]);
 
   function ask(text: string) {
@@ -55,7 +60,10 @@ export function AskChat({ locale, waitlistUrl, dialog }: {
         </header>
 
         <div ref={history} className="ask-chat-history">
-          <p className="ask-chat-bubble">{t("Hi, I’m the AgroHaven grower. Ask me about growing indoors, the app, or the waitlist.")}</p>
+          <p className="ask-chat-bubble">
+            <strong>{t("Curious what you could grow indoors?")}</strong>{" "}
+            {t("Ask me about crops, the app, or the waitlist.")}
+          </p>
           <div className="ask-chat-suggestions" role="group" aria-label={t("Suggested questions")}>
             {suggestions.map((question) => (
               <button key={question} type="button" onClick={() => ask(t(question))}>{t(question)}</button>
