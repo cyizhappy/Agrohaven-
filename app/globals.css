@@ -2348,61 +2348,57 @@ button.ps-pin:focus-visible {
   position: fixed;
   inset: auto var(--chat-right) var(--chat-bottom) auto;
   z-index: 60;
-  display: grid;
-  place-items: center;
-  width: 1em;
-  aspect-ratio: 1;
+  width: clamp(3.75rem, 2.625rem + 3.2vw, 5.5rem);
   padding: 0;
-  border: 2px solid #f8f3e3;
-  border-radius: 50%;
-  background: #193526;
-  color: #193526;
-  font-size: clamp(2.75rem, 2.4rem + 1.2vw, 3.5rem);
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
   cursor: pointer;
-  box-shadow: 0 5px 16px rgb(13 30 20 / 0.26);
-  transition: box-shadow 0.2s ease;
-}
-.ask-launcher:hover {
-  box-shadow: 0 6px 20px rgb(13 30 20 / 0.4);
 }
 .ask-launcher:has(+ .ask-chat[open]) {
   opacity: 0;
 }
 .ask-launcher:focus-visible {
+  --ask-wave: 1;
+  --ask-lift: -3px;
   outline: 2px solid var(--focus-ring);
   outline-offset: 4px;
 }
-.ask-launcher img {
+.ask-launcher-art {
+  display: grid;
+  filter: drop-shadow(0 4px 6px rgb(13 30 20 / 0.23));
+}
+.ask-launcher-art img {
+  grid-area: 1 / 1;
   width: 100%;
   height: auto;
-  border-radius: inherit;
 }
-.ask-launcher-icon {
-  position: absolute;
-  right: -4px;
-  bottom: -2px;
-  display: grid;
-  place-items: center;
-  width: 0.4em;
-  height: 0.343em;
-  border-radius: 0.5rem;
-  background: #f8f3e3;
-  box-shadow: 0 2px 4px rgb(13 30 20 / 0.2);
+.ask-launcher-rest {
+  opacity: calc(1 - var(--ask-wave, 0));
 }
-.ask-launcher-icon::before {
-  content: "";
-  position: absolute;
-  right: 5px;
-  bottom: -3px;
-  border-top: 5px solid #f8f3e3;
-  border-left: 5px solid transparent;
+.ask-launcher-wave {
+  opacity: var(--ask-wave, 0);
 }
-.ask-launcher-icon span {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: -5px 0 currentColor, 5px 0 currentColor;
+@media (hover: hover) and (pointer: fine) {
+  .ask-launcher:hover {
+    --ask-wave: 1;
+    --ask-lift: -3px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-loading]) .ask-launcher-art {
+    animation: ask-launcher-appear 450ms var(--ease) both;
+    transform-origin: 78% 80%;
+    translate: 0 var(--ask-lift, 0px);
+    transition: translate 180ms var(--ease);
+  }
+  .ask-launcher-art img {
+    transition: opacity 150ms ease;
+  }
+}
+@keyframes ask-launcher-appear {
+  from { opacity: 0; transform: translateY(0.45rem) scale(0.94); }
+  to { opacity: 1; transform: none; }
 }
 
 .ask-chat {
@@ -2621,7 +2617,6 @@ button.ps-pin:focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ask-launcher { transition: none; }
   .ask-chat[data-entering][open],
   .ask-chat[data-entering][open] .ask-chat-panel,
   .ask-chat[data-entering][open] :is(.ask-chat-header, .ask-chat-history, .ask-chat-footer, .ask-chat-mascot),

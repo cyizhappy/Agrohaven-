@@ -35,9 +35,25 @@ export function AskLauncher({ locale, waitlistUrl }: { locale: Locale; waitlistU
         aria-controls="agrohaven-chat"
         onClick={openChat}
       >
-        <Image src="/mascot/farmer-mark.png" alt="" width={128} height={128} unoptimized />
-        <span className="ask-launcher-icon" aria-hidden="true">
-          <span />
+        <span className="ask-launcher-art" aria-hidden="true">
+          <Image
+            className="ask-launcher-rest"
+            src="/ask/chat-peek.webp"
+            alt=""
+            width={240}
+            height={200}
+            loading="eager"
+            unoptimized
+          />
+          <Image
+            className="ask-launcher-wave"
+            src="/ask/chat-wave.webp"
+            alt=""
+            width={240}
+            height={200}
+            loading="eager"
+            unoptimized
+          />
         </span>
       </button>
       <AskChat locale={locale} waitlistUrl={waitlistUrl} dialog={dialog} />
