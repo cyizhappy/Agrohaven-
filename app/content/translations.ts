@@ -12,6 +12,7 @@ export type TranslationTable = Record<string, readonly [french: string, kinyarwa
 const messages: TranslationTable = {
   "Language": ["Langue", "Ururimi"],
   "Page": ["Navigation principale", "Ibyiciro by’urubuga"],
+  "Video": ["Vidéo", "Videwo"],
   "Footer": ["Pied de page", "Ahagana hasi"],
   "Explore": ["Explorer", "Sura urubuga"],
   "Home": ["Accueil", "Ahabanza"],

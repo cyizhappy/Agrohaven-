@@ -58,7 +58,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 12px;
+  scroll-padding-top: 84px;
 }
 html,
 body {
@@ -127,21 +127,57 @@ a {
 }
 
 /* ---------- nav ---------- */
+/* Fixed from the start. Over the hero it keeps the original transparent header: inset, with only the
+   two primary links. Once the page scrolls, a full-width glass bar grows out from that inset and the
+   other section links unfold into the same row. */
 .site-nav {
-  position: absolute;
+  --nav-inset: 72.25%;
+  --nav-wide: calc(100% - 2 * clamp(16px, 2.5vw, 40px));
+  --nav-grow: 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  position: fixed;
   inset: 0 0 auto;
-  z-index: 4;
+  z-index: 50;
+  padding-top: env(safe-area-inset-top);
   --hero-day-ink: #173214;
   text-shadow: 0 0 2px color-mix(in srgb, var(--hero-copy-shadow) var(--hero-text-edge), transparent);
+  transition: color 0.3s;
+}
+.site-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--card) 84%, transparent);
+  box-shadow: 0 12px 32px -20px #0f2a1a59;
+  -webkit-backdrop-filter: saturate(160%) blur(16px);
+  backdrop-filter: saturate(160%) blur(16px);
+  opacity: 0;
+  transform: scaleX(0.7225);
+  transition: opacity 0.3s, transform var(--nav-grow);
+}
+.site-nav[data-scrolled] {
+  color: var(--ink);
+  text-shadow: none;
+}
+.site-nav[data-scrolled]::before {
+  opacity: 1;
+  transform: none;
 }
 .nav-inner {
   position: relative;
-  width: 72.25%;
+  width: var(--nav-inset);
   margin-inline: auto;
   height: clamp(72px, 8.85vw, 174px);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  column-gap: clamp(10px, 1.4vw, 28px);
+  transition: width var(--nav-grow), height var(--nav-grow);
+}
+.site-nav[data-scrolled] .nav-inner {
+  width: var(--nav-wide);
+  height: 64px;
 }
 .brand {
   display: flex;
@@ -150,26 +186,174 @@ a {
   font: 700 clamp(1.125rem, calc(0.5rem + 0.94vw), 1.8125rem) / 1 var(--font-heading);
   text-decoration: none;
   white-space: nowrap;
+  transition: font-size var(--nav-grow), gap var(--nav-grow);
 }
 .brand img {
   flex: none;
   width: clamp(27px, 2.25vw, 40px);
   height: auto;
+  transition: width var(--nav-grow), transform 0.6s var(--ease);
 }
-.site-nav nav {
+.brand:hover img {
+  transform: rotate(-12deg) scale(1.06);
+}
+.brand-name {
+  overflow: hidden;
+  max-width: 8em;
+  transition: max-width var(--nav-grow), opacity 0.3s;
+}
+.site-nav[data-scrolled] .brand {
+  font-size: 1.3125rem;
+}
+.site-nav[data-scrolled] .brand img {
+  width: 28px;
+}
+
+/* Section links: always one row. Secondary links are collapsed to nothing over the hero and
+   unfold one after another as the bar expands; a green highlight follows the section being read. */
+.site-nav-links {
+  position: relative;
   display: flex;
-  flex: none;
   align-items: center;
-  gap: clamp(18px, 2.65vw, 53px);
+  justify-content: safe flex-end;
+  min-width: 0;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-padding-inline: 24px;
   font: 500 clamp(0.8125rem, calc(0.5rem + 0.6vw), 1.25rem) / 1.25 var(--font);
+  transition: font-size var(--nav-grow);
 }
-.site-nav nav a {
+.site-nav-links::-webkit-scrollbar {
+  display: none;
+}
+.site-nav-links[data-overflow] {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+.site-nav[data-scrolled] .site-nav-links {
+  font-size: clamp(0.8125rem, calc(0.55rem + 0.3vw), 0.9375rem);
+}
+.site-nav-links a {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  max-width: 20em;
+  overflow: hidden;
+  padding: 0.55em 0.8em;
+  border-radius: 999px;
   text-decoration: none;
   white-space: nowrap;
+  opacity: 0.82;
+  transition:
+    max-width var(--nav-grow) calc(var(--i) * 25ms),
+    padding var(--nav-grow) calc(var(--i) * 25ms),
+    opacity 0.3s calc(var(--i) * 25ms + 0.1s),
+    color 0.25s,
+    background-color 0.2s,
+    visibility 0s;
 }
-.site-nav nav a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
+.site-nav:not([data-scrolled]) .site-nav-links a:not([data-primary]) {
+  max-width: 0;
+  padding-inline: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: max-width 0.35s var(--ease), padding 0.35s var(--ease), opacity 0.15s, visibility 0s 0.35s;
+}
+.site-nav-links a:hover {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.site-nav[data-scrolled] .site-nav-links a[aria-current] {
+  opacity: 1;
+  color: var(--forest);
+  text-shadow: none;
+  background: transparent;
+}
+.site-nav-indicator {
+  position: absolute;
+  inset-block: 4px;
+  left: 0;
+  width: var(--indicator-w, 0);
+  transform: translateX(var(--indicator-x, 0));
+  border-radius: 999px;
+  background: var(--green);
+  box-shadow: 0 4px 14px -4px color-mix(in srgb, var(--green) 70%, transparent);
+  opacity: 0;
+  transition: transform 0.45s var(--ease), width 0.45s var(--ease), opacity 0.3s;
+}
+.site-nav[data-scrolled] .site-nav-indicator {
+  opacity: 1;
+}
+.site-nav-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 0.8125rem / 1.2 var(--font);
+}
+
+.site-nav-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--green), var(--harvest));
+  transform: scaleX(var(--nav-progress, 0));
+  transform-origin: left;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.site-nav[data-scrolled] .site-nav-progress {
+  opacity: 1;
+}
+@media (max-width: 899px) {
+  .site-nav {
+    --nav-inset: 85%;
+  }
+  .site-nav-links {
+    font-size: clamp(11px, 2.8vw, 14px);
+  }
+}
+@media (max-width: 640px) {
+  /* Phones: the wordmark folds away behind the leaf so the expanded links get the room. */
+  .site-nav[data-scrolled] .brand {
+    gap: 0;
+  }
+  .site-nav[data-scrolled] .brand-name {
+    max-width: 0;
+    opacity: 0;
+  }
+}
+@media (max-width: 520px) {
+  .nav-inner {
+    column-gap: 8px;
+  }
+  .site-nav:not([data-scrolled]) .site-nav-links {
+    padding-inline: 0;
+    font-size: 11px;
+  }
+  .site-nav .language-switch summary > span {
+    display: none;
+  }
+  .site-nav:not([data-scrolled]) .site-nav-links a[data-primary] {
+    max-width: 7.5ch;
+    padding-inline: 0.3em;
+    white-space: normal;
+    text-align: center;
+  }
+}
+@media (max-width: 340px) {
+  .site-nav {
+    --nav-inset: 89%;
+  }
+  .brand {
+    gap: 4px;
+    font-size: 15px;
+  }
+  .brand img {
+    width: 23px;
+  }
 }
 .language-switch {
   position: relative;
@@ -233,63 +417,21 @@ a {
   background: color-mix(in srgb, var(--green) 14%, transparent);
 }
 .site-nav .theme-toggle {
-  position: absolute;
-  left: calc(100% + 14px);
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   border-color: transparent;
 }
 .site-nav .theme-toggle:hover {
   border-color: color-mix(in srgb, currentColor 35%, transparent);
 }
-@media (max-width: 899px) {
-  .nav-inner {
-    width: 85%;
-  }
-  .site-nav nav {
-    gap: clamp(9px, 2.7vw, 21px);
-    font-size: clamp(11px, 2.8vw, 14px);
-  }
+@media (max-width: 520px) {
   .site-nav .theme-toggle {
-    position: static;
-    width: 24px;
-    height: 24px;
+    width: 30px;
+    height: 30px;
   }
   .site-nav .theme-toggle svg {
-    width: 13px;
-    height: 13px;
-  }
-}
-@media (max-width: 340px) {
-  .nav-inner {
-    width: 89%;
-    column-gap: 8px;
-  }
-  .brand {
-    gap: 4px;
-    font-size: 15px;
-  }
-  .brand img {
-    width: 23px;
-  }
-}
-@media (max-width: 520px) {
-  .nav-inner {
-    column-gap: 0.625rem;
-  }
-  .site-nav nav {
-    flex: 0 1 auto;
-    min-width: 0;
-    gap: clamp(6px, 2vw, 10px);
-  }
-  .site-nav nav > a {
-    min-width: 0;
-    max-width: 9ch;
-    white-space: normal;
-  }
-  .site-nav .language-switch,
-  .site-nav .theme-toggle {
-    flex: none;
+    width: 14px;
+    height: 14px;
   }
   .language-switch summary {
     min-height: 29px;
@@ -300,13 +442,13 @@ a {
     height: 0.625rem;
   }
 }
-@media (max-width: 340px) {
-  .site-nav nav {
-    gap: 5px;
-  }
-  .site-nav nav > a {
-    max-width: 8ch;
-    font-size: 10px;
+@media (prefers-reduced-motion: reduce) {
+  .site-nav,
+  .nav-inner,
+  .brand,
+  .brand img,
+  .site-nav-indicator {
+    transition: none;
   }
 }
 .theme-toggle {
@@ -738,6 +880,8 @@ a {
   --phone-center: 50%;
   --phone-floor: 40px;
   position: relative;
+  /* Keeps the phones' inline z-indexes (up to 100) from rising above the fixed site nav. */
+  isolation: isolate;
   flex: none;
   height: clamp(460px, 62vh, 660px);
   margin-top: clamp(30px, 4.2cqw, 70px);

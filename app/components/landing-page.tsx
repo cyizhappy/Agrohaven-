@@ -1,14 +1,12 @@
-import Image from "next/image";
 import { translate, type Locale } from "../content/translations";
 import { AskLauncher } from "./ask-launcher";
 import { FeatureRunway } from "./feature-runway";
 import { HeroStage } from "./hero-stage";
-import { LanguageSwitch } from "./language-switch";
 import { PricingSection } from "./pricing-section";
 import { SceneFooter } from "./scene-footer";
 import { SiteLoading } from "./site-loading";
+import { SiteNavigation } from "./site-navigation";
 import { StorySection, SupportSections, TowerShowcase, Walkthrough } from "./support-sections";
-import { ThemeToggle } from "./theme";
 
 const WAITLIST_URL = "https://agrohaven.vercel.app/waitlist";
 
@@ -18,20 +16,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
     <>
       <SiteLoading locale={locale} />
       <div id="site-content" lang={locale}>
-        <header className="site-nav">
-          <div className="nav-inner">
-            <a className="brand" href="#top" aria-label={t("AgroHaven home")}>
-              <Image src="/mascot/leaf-mark.svg" alt="" width={36} height={36} unoptimized loading="eager" />
-              <span>AgroHaven</span>
-            </a>
-            <nav aria-label={t("Page")}>
-              <a href="#how-it-works">{t("How it works")}</a>
-              <a href="#ask-us-more">{t("Ask us more")}</a>
-              <LanguageSwitch locale={locale} compact />
-              <ThemeToggle locale={locale} />
-            </nav>
-          </div>
-        </header>
+        <SiteNavigation locale={locale} />
 
         <main id="top">
           <section className="hero" id="farm-hero" aria-labelledby="hero-title">
