@@ -21,7 +21,7 @@ const montserrat = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "AgroHaven — Grow fresh food indoors",
+  title: "AgroHaven — Grow fresh food anywhere",
   description:
     "Meet AgroHaven, an indoor growing system with an app that helps you care for what you grow.",
   icons: { icon: { url: "/icon.svg?v=2", type: "image/svg+xml", sizes: "any" } },

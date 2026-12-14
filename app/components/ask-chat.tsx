@@ -53,7 +53,7 @@ export function AskChat({ locale, waitlistUrl, dialog }: {
       />
       <div className="ask-chat-panel">
         <header className="ask-chat-header">
-          <h2 id="agrohaven-chat-title">{t("AgroHaven grower")}</h2>
+          <h2 id="agrohaven-chat-title">{t("Chat with Haven")}</h2>
           <button type="button" className="ask-chat-close" aria-label={t("Close chat")} onClick={() => dialog.current?.close()}>
             <span aria-hidden="true">×</span>
           </button>
@@ -74,7 +74,7 @@ export function AskChat({ locale, waitlistUrl, dialog }: {
               <div className="ask-chat-turn" key={index}>
                 <p className="ask-chat-bubble ask-chat-bubble--question">{question}</p>
                 <p className="ask-chat-bubble">
-                  <span className="sr-only">{t("AgroHaven grower")}. </span>
+                  <span className="sr-only">Haven. </span>
                   {t(reply.answer)}
                   {reply.link && (
                     <>

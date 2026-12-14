@@ -1,29 +1,16 @@
 import Image from "next/image";
-import { LANGUAGE_NAMES, LOCALES, localePath, translate, type Locale } from "../content/translations";
+import { translate, type Locale } from "../content/translations";
 import { AskLauncher } from "./ask-launcher";
 import { FeatureRunway } from "./feature-runway";
 import { HeroStage } from "./hero-stage";
+import { LanguageSwitch } from "./language-switch";
+import { PricingSection } from "./pricing-section";
 import { SceneFooter } from "./scene-footer";
 import { SiteLoading } from "./site-loading";
-import { SupportSections } from "./support-sections";
+import { StorySection, SupportSections, TowerShowcase, Walkthrough } from "./support-sections";
 import { ThemeToggle } from "./theme";
 
 const WAITLIST_URL = "https://agrohaven.vercel.app/waitlist";
-const LANGUAGE_FLAGS = { en: "gb", fr: "fr", rw: "rw" } satisfies Record<Locale, string>;
-
-function LanguageFlag({ locale }: { locale: Locale }) {
-  return (
-    <Image
-      className="language-flag"
-      src={`/flags/${LANGUAGE_FLAGS[locale]}.svg`}
-      alt=""
-      width={locale === "en" ? 20 : 18}
-      height={12}
-      unoptimized
-      loading="eager"
-    />
-  );
-}
 
 export function LandingPage({ locale }: { locale: Locale }) {
   const t = (text: string) => translate(locale, text);
@@ -40,22 +27,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
             <nav aria-label={t("Page")}>
               <a href="#how-it-works">{t("How it works")}</a>
               <a href="#ask-us-more">{t("Ask us more")}</a>
-              <details className="language-switch">
-                <summary aria-label={`${t("Language")} · ${LANGUAGE_NAMES[locale]}`}>
-                  <LanguageFlag locale={locale} />
-                  <span>{locale.toUpperCase()}</span>
-                </summary>
-                <ul>
-                  {LOCALES.map((language) => (
-                    <li key={language}>
-                      <a href={localePath(language)} hrefLang={language} lang={language} aria-current={locale === language ? "page" : undefined}>
-                        <LanguageFlag locale={language} />
-                        <span>{LANGUAGE_NAMES[language]}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+              <LanguageSwitch locale={locale} compact />
               <ThemeToggle locale={locale} />
             </nav>
           </div>
@@ -66,10 +38,10 @@ export function LandingPage({ locale }: { locale: Locale }) {
             <div className="hero-copy">
               <h1 id="hero-title">
                 <span>{t("Grow fresh food")}</span>{" "}
-                <span>{t("indoors.")}</span>
+                <span className="hero-title-accent">{t("anywhere.")}</span>
               </h1>
               <p className="hero-lede">
-                {t("Grow leafy greens and herbs at home,")} <br />
+                {t("Grow leafy greens and herbs in your space,")} <br />
                 {t("and get sensor updates on your phone.")}
               </p>
               <div className="hero-stores" role="group" aria-label={t("AgroHaven mobile app")}>
@@ -94,8 +66,15 @@ export function LandingPage({ locale }: { locale: Locale }) {
             <HeroStage />
           </section>
 
-          {/* 2. Feature runway: the hero floor carries into a mist that clears over the phones */}
-          <FeatureRunway locale={locale} />
+          <StorySection locale={locale} waitlistUrl={WAITLIST_URL} />
+
+          <section id="how-it-works" aria-labelledby="tower-title">
+            <TowerShowcase locale={locale} />
+            <FeatureRunway locale={locale} />
+            <Walkthrough locale={locale} />
+          </section>
+
+          <PricingSection locale={locale} waitlistUrl={WAITLIST_URL} />
 
           <SupportSections waitlistUrl={WAITLIST_URL} locale={locale} />
         </main>

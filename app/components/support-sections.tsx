@@ -1,8 +1,11 @@
 import Image from "next/image";
+import havenWave from "../../public/mascot/wave.webp";
+import towerPreview from "../../public/hero/agrohaven-tower-preview.webp";
 import { FAQ_LIST } from "../content/faqs";
 import { translate, type Locale } from "../content/translations";
 import { AskForm, CONTACT_PHONE, CONTACT_PHONE_HREF } from "./ask-form";
 import { ContactFilm } from "./contact-film";
+import { TowerInteraction } from "./tower-interaction";
 
 const HARDWARE_STEPS = [
   ["Measure the water", "A sensor inside the tower checks the tank level."],
@@ -10,18 +13,79 @@ const HARDWARE_STEPS = [
   ["Check from your phone", "See how much water is left and when to refill."],
 ];
 
-export function SupportSections({ waitlistUrl, locale }: { waitlistUrl: string; locale: Locale }) {
+const STORY_BENEFITS = ["No soil needed", "Pesticide-free", "Beginner friendly"];
+const MISSION_FEATURES = [
+  "Soilless Growing",
+  "Water Efficient",
+  "Smart Controls",
+  "LED Lighting",
+  "Eco-Friendly",
+  "Year-Round",
+];
+
+export function StorySection({ locale, waitlistUrl }: { locale: Locale; waitlistUrl: string }) {
   const t = (text: string) => translate(locale, text);
+  const waterSaved = new Intl.NumberFormat(locale, { style: "percent" }).format(0.9);
 
   return (
     <div className="support">
-      <section className="support-section hardware-showcase" id="hardware" aria-labelledby="hardware-title">
-        <div>
-          <p className="support-kicker">{t("IoT hardware")}</p>
-          <h2 id="hardware-title" className="support-title">{t("Meet the hardware.")}</h2>
-          <p className="support-lede">{t("AgroHaven uses sensors and an embedded controller to connect the aeroponic tower to your phone.")}</p>
+      <section className="support-section story-section" id="our-story" aria-labelledby="story-label story-title">
+        <div className="story-intro">
+          <p className="support-kicker" id="story-label">{t("Our story")}</p>
+          <h2 id="story-title" className="support-title">AgroHaven</h2>
+          <p className="story-tagline">{t("Grow green, live clean")}</p>
+          <p className="story-description">{t("Fresh food, simplified and sustainable for you.")}</p>
+          <dl className="story-figures">
+            <div>
+              <dt>{t("Water saved")}</dt>
+              <dd>{waterSaved}</dd>
+            </div>
+            <div>
+              <dt>{t("Homes")}</dt>
+              <dd>55+</dd>
+            </div>
+            <div>
+              <dt>{t("Communities")}</dt>
+              <dd>50+</dd>
+            </div>
+          </dl>
+          <a className="btn btn-primary story-cta" href={waitlistUrl}>{t("Get started")}</a>
+          <ul className="story-benefits">
+            {STORY_BENEFITS.map(benefit => <li key={benefit}>{t(benefit)}</li>)}
+          </ul>
         </div>
-        <div className="hardware-detail">
+        <div className="story-mission">
+          <div className="story-mission-copy">
+            <h3>{t("Our Mission")}</h3>
+            <p className="story-values">{t("Quality · Sustainability · Innovation")}</p>
+            <p>{t("Founded in 2025, AgroHaven helps anyone grow fresh food at home, whatever their space or experience.")}</p>
+            <p>{t("Our vision is to make every home a haven for fresher food and more sustainable living.")}</p>
+            <ul className="story-features">
+              {MISSION_FEATURES.map(feature => <li key={feature}>{t(feature)}</li>)}
+            </ul>
+          </div>
+          <figure className="story-haven">
+            <Image src={havenWave} alt="" unoptimized />
+            <figcaption>Haven</figcaption>
+          </figure>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function TowerShowcase({ locale }: { locale: Locale }) {
+  const t = (text: string) => translate(locale, text);
+  return (
+    <div className="support">
+      <section className="support-section tower-showcase" aria-labelledby="tower-title">
+        <header>
+          <p className="support-kicker">{t("IoT hardware")}</p>
+          <h2 id="tower-title" className="support-title">{t("Meet the AgroHaven tower.")}</h2>
+          <p className="support-lede">{t("Grow in the tower’s planting cups. An embedded sensor checks how much water is left in the reservoir.")}</p>
+        </header>
+        <TowerInteraction locale={locale} />
+        <div className="hardware-detail" id="hardware">
           <figure className="hardware-photo">
             <Image
               src="/hero/sensor-board-reference.webp"
@@ -30,7 +94,7 @@ export function SupportSections({ waitlistUrl, locale }: { waitlistUrl: string; 
               height={47}
               unoptimized
             />
-            <figcaption>{t("From the project presentation")}</figcaption>
+            <figcaption>{t("IoT hardware")}</figcaption>
           </figure>
           <ol className="hardware-flow">
             {HARDWARE_STEPS.map(([title, description]) => (
@@ -42,29 +106,39 @@ export function SupportSections({ waitlistUrl, locale }: { waitlistUrl: string; 
           </ol>
         </div>
       </section>
+    </div>
+  );
+}
 
+export function Walkthrough({ locale }: { locale: Locale }) {
+  const t = (text: string) => translate(locale, text);
+
+  return (
+    <div className="support">
       <section className="support-section walkthrough" id="walkthrough" aria-labelledby="walkthrough-title">
-        <div>
-          <p className="support-kicker">{t("How it works")}</p>
-          <h2 id="walkthrough-title" className="support-title">{t("The tower in action.")}</h2>
-          <p className="support-lede">{t("See how the tower, sensors and app work together.")}</p>
-        </div>
-        <figure className="walkthrough-frame">
+        <div className="walkthrough-frame">
           <Image
             className="walkthrough-poster"
-            src="/hero/grow-system.webp"
+            src={towerPreview}
             alt=""
-            width={270}
-            height={480}
             unoptimized
           />
-          <figcaption>
-            <span className="walkthrough-play" aria-hidden="true" />
-            {t("Video coming soon")}
-          </figcaption>
-        </figure>
+          <div className="walkthrough-copy">
+            <p className="walkthrough-status">{t("Video coming soon")}</p>
+            <h2 id="walkthrough-title" className="support-title">{t("The tower in action.")}</h2>
+            <p>{t("See how the tower, sensors and app work together.")}</p>
+          </div>
+        </div>
       </section>
+    </div>
+  );
+}
 
+export function SupportSections({ waitlistUrl, locale }: { waitlistUrl: string; locale: Locale }) {
+  const t = (text: string) => translate(locale, text);
+
+  return (
+    <div className="support support-lower">
       <section className="support-section faq" id="faq" aria-labelledby="faq-title">
         <div className="faq-intro">
           <p className="support-kicker">{t("Growing with AgroHaven")}</p>

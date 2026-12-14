@@ -353,7 +353,7 @@ export function FeatureRunway({ locale }: { locale: Locale }) {
       ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
   return (
-    <div id="how-it-works" className="rw-track">
+    <div id="mobile-features" className="rw-track" tabIndex={-1}>
       <section
         ref={rootRef}
         className="rw"

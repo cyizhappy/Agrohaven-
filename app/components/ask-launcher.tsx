@@ -30,7 +30,7 @@ export function AskLauncher({ locale, waitlistUrl }: { locale: Locale; waitlistU
       <button
         type="button"
         className="ask-launcher"
-        aria-label={translate(locale, "Ask us more")}
+        aria-label={translate(locale, "Chat with Haven")}
         aria-haspopup="dialog"
         aria-controls="agrohaven-chat"
         onClick={openChat}
