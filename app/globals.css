@@ -134,6 +134,7 @@ a {
   --nav-inset: 72.25%;
   --nav-wide: calc(100% - 2 * clamp(16px, 2.5vw, 40px));
   --nav-grow: 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  --nav-active: var(--green-dark);
   position: fixed;
   inset: 0 0 auto;
   z-index: 50;
@@ -155,6 +156,9 @@ a {
   opacity: 0;
   transform: scaleX(0.7225);
   transition: opacity 0.3s, transform var(--nav-grow);
+}
+[data-theme="dark"] .site-nav {
+  --nav-active: var(--green);
 }
 .site-nav[data-scrolled] {
   color: var(--ink);
@@ -210,7 +214,7 @@ a {
 }
 
 /* Section links: always one row. Secondary links are collapsed to nothing over the hero and
-   unfold one after another as the bar expands; a green highlight follows the section being read. */
+   unfold one after another as the bar expands; the section being read is picked out in green. */
 .site-nav-links {
   position: relative;
   display: flex;
@@ -268,24 +272,9 @@ a {
 }
 .site-nav[data-scrolled] .site-nav-links a[aria-current] {
   opacity: 1;
-  color: var(--forest);
-  text-shadow: none;
+  color: var(--nav-active);
+  font-weight: 600;
   background: transparent;
-}
-.site-nav-indicator {
-  position: absolute;
-  inset-block: 4px;
-  left: 0;
-  width: var(--indicator-w, 0);
-  transform: translateX(var(--indicator-x, 0));
-  border-radius: 999px;
-  background: var(--green);
-  box-shadow: 0 4px 14px -4px color-mix(in srgb, var(--green) 70%, transparent);
-  opacity: 0;
-  transition: transform 0.45s var(--ease), width 0.45s var(--ease), opacity 0.3s;
-}
-.site-nav[data-scrolled] .site-nav-indicator {
-  opacity: 1;
 }
 .site-nav-tools {
   display: flex;
@@ -298,7 +287,7 @@ a {
   position: absolute;
   inset: auto 0 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--green), var(--harvest));
+  background: var(--green);
   transform: scaleX(var(--nav-progress, 0));
   transform-origin: left;
   opacity: 0;
@@ -448,7 +437,7 @@ a {
   .nav-inner,
   .brand,
   .brand img,
-  .site-nav-indicator {
+  .site-nav-links a {
     transition: none;
   }
 }

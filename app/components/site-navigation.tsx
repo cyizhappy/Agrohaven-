@@ -63,7 +63,7 @@ export function SiteNavigation({ locale }: { locale: Locale }) {
     };
   }, []);
 
-  // Slide the highlight under the active link and keep it in view when the row scrolls sideways.
+  // Keep the active link in view when the row scrolls sideways.
   // Links change width while the bar expands, so each one is observed.
   useEffect(() => {
     const nav = links.current;
@@ -72,8 +72,6 @@ export function SiteNavigation({ locale }: { locale: Locale }) {
 
     function place() {
       if (!nav || !link) return;
-      nav.style.setProperty("--indicator-x", `${link.offsetLeft}px`);
-      nav.style.setProperty("--indicator-w", `${link.offsetWidth}px`);
       nav.toggleAttribute("data-overflow", nav.scrollWidth > nav.clientWidth + 1);
     }
 
@@ -106,7 +104,6 @@ export function SiteNavigation({ locale }: { locale: Locale }) {
         </a>
 
         <nav ref={links} className="site-nav-links" aria-label={t("Page")}>
-          <span className="site-nav-indicator" aria-hidden="true" />
           {SECTIONS.map(([label, id, primary], index) => (
             <a
               href={`#${id}`}
